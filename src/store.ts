@@ -20,6 +20,7 @@ export const DASH_CARDS: Record<DashCard, string> = {
 export interface NightRecord { tahajjud?: boolean; qiyam?: boolean; witr?: boolean; rakaat?: number; note?: string }
 export interface Bookmark { page: number; ts: number }
 export interface SavedVerse { s: number; a: number; page: number; note: string; ts: number }
+export interface Reflection { id: string; text: string; s?: number; a?: number; ts: number }
 
 export interface State {
   version: 1;
@@ -45,6 +46,8 @@ export interface State {
   favorites: string[];
   tasbeeh: { count: number; target: number; total: number };
   night: Record<DayKey, NightRecord>;
+  reflections: Reflection[];
+  learning: { done: Record<string, number>; saved: string[] };
 }
 
 const KEY = 'rafiq.v1';
@@ -74,6 +77,8 @@ export function defaultState(today = dayKey()): State {
     favorites: [],
     tasbeeh: { count: 0, target: 33, total: 0 },
     night: {},
+    reflections: [],
+    learning: { done: {}, saved: [] },
   };
 }
 
@@ -176,6 +181,15 @@ export const actions = {
   },
   setNight(day: DayKey, patch: Partial<NightRecord>) {
     setState(s => ({ ...s, night: { ...s.night, [day]: { ...(s.night[day] ?? {}), ...patch } } }));
+  },
+  addReflection(text: string, s_?: number, a?: number) {
+    if (!text.trim()) return;
+    setState(s => ({ ...s, reflections: [{ id: uid(), text: text.trim(), s: s_, a, ts: Date.now() }, ...s.reflections] }));
+  },
+  removeReflection(id: string) { setState(s => ({ ...s, reflections: s.reflections.filter(r => r.id !== id) })); },
+  learned(cardId: string) { setState(s => ({ ...s, learning: { ...s.learning, done: { ...s.learning.done, [cardId]: s.learning.done[cardId] ?? Date.now() } } })); },
+  toggleCard(cardId: string) {
+    setState(s => ({ ...s, learning: { ...s.learning, saved: s.learning.saved.includes(cardId) ? s.learning.saved.filter(x => x !== cardId) : [...s.learning.saved, cardId] } }));
   },
   settings(patch: Partial<State['settings']>) {
     setState(s => ({ ...s, settings: { ...s.settings, ...patch } }));

@@ -8,6 +8,7 @@ import { countdownLabel, nextPrayer, PRAYER_NAME, timesFor } from '../lib/prayer
 import { motivation, nextMilestone } from '../lib/motivation';
 import { ADHKAR } from '../data/adhkar';
 import { adhkarDone } from '../lib/stats';
+import { cardFor, KIND_LABEL } from '../data/learning';
 
 export interface Nav { go: (tab: string, opt?: { page?: number; section?: string }) => void; openSettings: () => void }
 
@@ -31,8 +32,8 @@ export function Home({ nav }: { nav: Nav }) {
     learn: (
       <section className="card" key="learn">
         <div className="card-h"><h2><Icon name="learn" />اتعلم كل يوم</h2></div>
-        <p className="muted">البطاقة اليومية بمصادرها الموثّقة جاية في المرحلة الثالثة إن شاء الله. لحد ما تجهز، تقدري تفتحي صفحة التعلم وتلاقي روابط لمصادر رسمية.</p>
-        <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => nav.go('learn')}>افتحي صفحة التعلم</button>
+        <p className="muted">بطاقة النهارده: {KIND_LABEL[cardFor(today).kind]}، بمصدرها. ومعاها قصص الأنبياء ودفتر التدبر.</p>
+        <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => nav.go('learn')}>افتحي بطاقة النهارده</button>
       </section>
     ),
   };

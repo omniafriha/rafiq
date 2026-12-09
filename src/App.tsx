@@ -6,7 +6,7 @@ import { setState, useStore } from './store';
 import { Home } from './screens/Home';
 import { Quran } from './screens/Quran';
 import { Adhkar } from './screens/Adhkar';
-import { Learn } from './screens/Learn';
+import { Learn, LearnTab } from './screens/Learn';
 import { Journey } from './screens/Journey';
 import { GoalPicker, InstallHelp, LocationPicker, Settings, ThemePicker } from './screens/Settings';
 
@@ -44,6 +44,8 @@ export function App() {
   const [tab, setTab] = useState(() => (location.hash.slice(1) || 'home'));
   const [page, setPage] = useState(lastPage);
   const [adhkarSec, setAdhkarSec] = useState('morning');
+  const [learnTab, setLearnTab] = useState<LearnTab>('today');
+  const [storyId, setStoryId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -66,9 +68,9 @@ export function App() {
     <>
       <main className="app">
         {tab === 'home' && <Home nav={nav} />}
-        {tab === 'quran' && <Quran page={page} setPage={setPage} />}
+        {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} />}
         {tab === 'adhkar' && <Adhkar sectionKey={adhkarSec} setSection={setAdhkarSec} />}
-        {tab === 'learn' && <Learn />}
+        {tab === 'learn' && <Learn tab={learnTab} setTab={setLearnTab} openPage={p => nav.go('quran', { page: p })} storyId={storyId} setStoryId={setStoryId} />}
         {tab === 'journey' && <Journey />}
       </main>
       <nav className="nav" aria-label="التنقل">

@@ -25,6 +25,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,otf}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        globIgnores: ['data/tafsir/**'],
+        runtimeCaching: [
+          { urlPattern: /\/data\/tafsir\//, handler: 'CacheFirst', options: { cacheName: 'tafsir-local', expiration: { maxEntries: 400 } } },
+          { urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api@/, handler: 'CacheFirst', options: { cacheName: 'tafsir-remote', expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [0, 200] } } },
+        ],
       },
     }),
   ],

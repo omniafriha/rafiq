@@ -4,9 +4,13 @@ import { Sheet } from '../components/ui';
 import { toast, useReading } from '../hooks';
 import { actions, useStore } from '../store';
 import { arNum, dayKey } from '../lib/date';
+import { ShareSheet } from '../components/ShareSheet';
+import { ShareContent } from '../lib/shareImage';
+import { getSurahIntro, getTafsir, GHARIB, qulLink, quranComLink, REFLECTION_PROMPTS, TafsirKey, TAFSIRS, TAFSIR_NOTE } from '../lib/tafsir';
+import { PROPHETS } from '../data/prophets';
 import { ayahNumber, JUZ_START, juzOfPage, loadQuran, QURAN_SOURCE, SURAHS, surahOfPage, TOTAL_PAGES, Verse } from '../lib/quran';
 
-export function Quran({ page, setPage }: { page: number; setPage: (p: number) => void }) {
+export function Quran({ page, setPage, openStory }: { page: number; setPage: (p: number) => void; openStory?: (id: string) => void }) {
   const [data, setData] = useState<Verse[][] | null>(null);
   const [err, setErr] = useState(false);
   const [index, setIndex] = useState(false);
@@ -27,6 +31,8 @@ export function Quran({ page, setPage }: { page: number; setPage: (p: number) =>
   const verses = data?.[page - 1] ?? [];
   const sur = surahOfPage(page);
   const t = r.todayInfo;
+  const pageSurahs = [...new Set(verses.map(v => v[0]))];
+  const suggest = PROPHETS.find(p => p.surahs.some(n => pageSurahs.includes(n)) || p.passages.some(ps => verses.some(v => v[0] === ps.s && v[1] >= ps.from && v[1] <= ps.to)));
 
   if (err) return <div className="card empty">ماقدرناش نحمّل المصحف. اتأكدي من النت مرة واحدة، وبعد كده هيشتغل من غير نت.<br /><button className="btn primary" style={{ marginTop: 12 }} onClick={() => { setErr(false); loadQuran().then(setData).catch(() => setErr(true)); }}>جرّبي تاني</button></div>;
 
@@ -56,6 +62,7 @@ export function Quran({ page, setPage }: { page: number; setPage: (p: number) =>
         </div>
       </div>
 
+      {suggest && <button className="note row" style={{ width: '100%', border: 0, marginBottom: 10, textAlign: 'start' }} onClick={() => openStory?.(suggest.id)}><Icon name="book" /><span className="grow">تحبي تقرئي قصة {suggest.id === 'isa' || suggest.id === 'zakariya' ? suggest.name : 'سيدنا ' + suggest.name} {suggest.id === 'isa' || suggest.id === 'zakariya' ? 'عليهم السلام' : 'عليه السلام'}؟</span><Icon name="next" /></button>}
       <article className="mushaf" style={{ ['--qsize' as any]: font + 'px' }}>
         {!data && <p className="empty">بيتحمّل المصحف…</p>}
         <div className="qtext">
@@ -103,31 +110,81 @@ function VerseSheet({ v, page, onClose }: { v: Verse | null; page: number; onClo
   const saved = useStore(s => s.saved);
   const existing = v ? saved.find(x => x.s === v[0] && x.a === v[1]) : undefined;
   const [note, setNote] = useState('');
+  const [share, setShare] = useState<ShareContent | null>(null);
+  const [tafsirText, setTafsirText] = useState('');
   useEffect(() => setNote(existing?.note ?? ''), [v, existing]);
   if (!v) return null;
   const ref = `سورة ${SURAHS[v[0] - 1].name}، آية ${arNum(v[1])}`;
   return (
-    <Sheet open onClose={onClose} title={ref}>
-      <p className="qtext" style={{ fontSize: 24, textAlign: 'center' }}>{v[2]} <span className="ayah-n">{ayahNumber(v[1])}</span></p>
-      <div className="field" style={{ marginTop: 12 }}>
-        <label htmlFor="vnote">ملاحظتي (اختياري)</label>
-        <textarea id="vnote" value={note} onChange={e => setNote(e.target.value)} placeholder="اكتبي اللي حسّيتيه أو اتعلمتيه من الآية" />
+    <>
+      <Sheet open={!share} onClose={onClose} title={ref}>
+        <p className="qtext" style={{ fontSize: 26, textAlign: 'center' }}>{v[2]} <span className="ayah-n">{ayahNumber(v[1])}</span></p>
+        <div className="row wrap" style={{ marginTop: 12 }}>
+          <button className="btn primary grow" onClick={() => setShare({ main: v[2], quran: true, label: ref, sub: tafsirText, subLabel: tafsirText ? 'التفسير الميسر' : undefined, source: tafsirText ? 'النص: مصحف المدينة (مجمع الملك فهد) · التفسير الميسر، مجمع الملك فهد' : 'النص: مصحف المدينة، مجمع الملك فهد لطباعة المصحف الشريف' })}><Icon name="next" />صورة ستوري</button>
+          <button className="btn grow" onClick={() => { navigator.clipboard?.writeText(`${v[2]} [${ref}]`).then(() => toast('اتنسخت الآية'), () => toast('مقدرتش أنسخ')); }}>نسخ</button>
+        </div>
+        <TafsirPanel s={v[0]} a={v[1]} onMuyassar={setTafsirText} />
+        <section className="card" style={{ marginTop: 12 }}>
+          <h3>تدبري (دفتر التدبر)</h3>
+          <p className="muted small" style={{ margin: '4px 0 8px' }}>أسئلة من رفيق تساعدك تفكري، مش تفسير:</p>
+          <ul className="small" style={{ margin: '0 0 8px', paddingInlineStart: 18 }}>
+            {REFLECTION_PROMPTS.slice((v[1] % 3), (v[1] % 3) + 2).map(q => <li key={q}>{q}</li>)}
+          </ul>
+          <textarea aria-label="خاطرتي" value={note} onChange={e => setNote(e.target.value)} placeholder="اكتبي خاطرتك أو اللي اتعلمتيه من الآية" />
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <button className="btn primary grow" onClick={() => { actions.saveVerse({ s: v[0], a: v[1], page, note }); toast('اتحفظت في دفتر التدبر'); onClose(); }}><Icon name="heart" />{existing ? 'تحديث' : 'احفظيها'}</button>
+            {existing && <button className="btn" onClick={() => { actions.unsaveVerse(v[0], v[1]); onClose(); }}>إزالة</button>}
+          </div>
+        </section>
+      </Sheet>
+      <ShareSheet content={share} onClose={() => setShare(null)} />
+    </>
+  );
+}
+
+export function TafsirPanel({ s, a, onMuyassar }: { s: number; a: number; onMuyassar?: (t: string) => void }) {
+  const [key, setKey] = useState<TafsirKey>('muyassar');
+  const [text, setText] = useState<string | null>(null);
+  const [words, setWords] = useState('');
+  const [intro, setIntro] = useState('');
+  const [err, setErr] = useState(false);
+  const t = TAFSIRS.find(x => x.key === key)!;
+  useEffect(() => {
+    let alive = true; setText(null); setErr(false);
+    getTafsir(t, s, a).then(x => { if (alive) { setText(x); if (key === 'muyassar') onMuyassar?.(x); } }).catch(() => alive && setErr(true));
+    return () => { alive = false; };
+  }, [key, s, a]);
+  useEffect(() => {
+    getTafsir(GHARIB, s, a).then(w => setWords(w.replace(/\n{2,}/g, '\n'))).catch(() => setWords(''));
+    if (a === 1) getSurahIntro(s).then(setIntro).catch(() => setIntro('')); else setIntro('');
+  }, [s, a]);
+  return (
+    <section className="card" style={{ marginTop: 12 }}>
+      <h3 style={{ marginBottom: 8 }}>التفسير</h3>
+      <div className="seg" style={{ marginBottom: 10 }}>
+        {TAFSIRS.map(x => <button key={x.key} className={'chip' + (key === x.key ? ' on' : '')} onClick={() => setKey(x.key)}>{x.title}</button>)}
       </div>
-      <div className="row wrap" style={{ marginTop: 12 }}>
-        <button className="btn primary grow" onClick={() => { actions.saveVerse({ s: v[0], a: v[1], page, note }); toast('اتحفظت الآية'); onClose(); }}><Icon name="heart" />{existing ? 'تحديث' : 'احفظي الآية'}</button>
-        {existing && <button className="btn" onClick={() => { actions.unsaveVerse(v[0], v[1]); onClose(); }}>إزالة</button>}
-        <button className="btn" onClick={() => { navigator.clipboard?.writeText(`${v[2]} [${ref}]`).then(() => toast('اتنسخت الآية'), () => toast('مقدرتش أنسخ')); }}>نسخ</button>
-      </div>
-      <div className="note" style={{ marginTop: 14 }}>
-        <b>التفسير</b>
-        <p className="small">التفسير جوّه التطبيق جاي في المرحلة الثالثة. لحد كده تقدري تقري تفسير الآية من مصدر موثّق:</p>
-        <p className="small" style={{ marginTop: 6 }}>
-          <a href={`https://quran.com/ar/${v[0]}:${v[1]}/tafsirs/ar-tafsir-muyassar`} target="_blank" rel="noreferrer">التفسير الميسر على Quran.com</a>
-          {' · '}
-          <a href={`https://quran.com/ar/${v[0]}:${v[1]}/tafsirs/ar-tafsir-ibn-kathir`} target="_blank" rel="noreferrer">تفسير ابن كثير</a>
-        </p>
-      </div>
-    </Sheet>
+      {err ? <p className="muted small">{t.local ? 'ماقدرناش نفتح التفسير.' : 'التفسير ده بيتحمّل من النت. اتأكدي إنك متصلة وجرّبي تاني.'}</p>
+        : text === null ? <p className="muted small">بيتحمّل…</p>
+        : <p style={{ whiteSpace: 'pre-line', lineHeight: 1.95, maxHeight: key === 'ibnkathir' ? 420 : undefined, overflowY: key === 'ibnkathir' ? 'auto' : undefined }}>{text || 'مفيش نص للآية دي في المصدر.'}</p>}
+      <p className="src" style={{ marginTop: 8 }}>
+        {t.book}، {t.author}. <a href={qulLink(t)} target="_blank" rel="noreferrer">المصدر (QUL)</a> · <a href={quranComLink(s, a)} target="_blank" rel="noreferrer">Quran.com</a><br />{TAFSIR_NOTE}
+      </p>
+      {words && (
+        <details style={{ marginTop: 10 }} open>
+          <summary className="lbl">معاني الكلمات</summary>
+          <p className="small" style={{ whiteSpace: 'pre-line', lineHeight: 1.9, marginTop: 6 }}>{words}</p>
+          <p className="src">{GHARIB.book}. <a href={qulLink(GHARIB)} target="_blank" rel="noreferrer">المصدر (QUL)</a></p>
+        </details>
+      )}
+      {intro && (
+        <details style={{ marginTop: 10 }}>
+          <summary className="lbl">تعريف بالسورة ومقاصدها</summary>
+          <p className="small" style={{ whiteSpace: 'pre-line', lineHeight: 1.9, marginTop: 6 }}>{intro}</p>
+          <p className="src">مرفق مع نسخة التفسير الميسر في مكتبة QUL.</p>
+        </details>
+      )}
+    </section>
   );
 }
 
