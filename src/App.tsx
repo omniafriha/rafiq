@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import { Icon } from './components/Icon';
+import { Sheet } from './components/ui';
+import { registerToast } from './hooks';
+import { setState, useStore } from './store';
+import { Home } from './screens/Home';
+import { Quran } from './screens/Quran';
+import { Adhkar } from './screens/Adhkar';
+import { Learn } from './screens/Learn';
+import { Journey } from './screens/Journey';
+import { GoalPicker, InstallHelp, LocationPicker, Settings, ThemePicker } from './screens/Settings';
+
+const TABS = [
+  { key: 'home', label: 'الرئيسية', icon: 'home' },
+  { key: 'quran', label: 'القرآن', icon: 'book' },
+  { key: 'adhkar', label: 'الأذكار', icon: 'beads' },
+  { key: 'learn', label: 'التعلم', icon: 'learn' },
+  { key: 'journey', label: 'رحلتي', icon: 'chart' },
+];
+
+function useThemeAttrs() {
+  const theme = useStore(s => s.settings.theme);
+  const mode = useStore(s => s.settings.mode);
+  const [sysDark, setSysDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const f = () => setSysDark(mq.matches);
+    mq?.addEventListener?.('change', f);
+    return () => mq?.removeEventListener?.('change', f);
+  }, []);
+  const m = mode === 'auto' ? (sysDark ? 'dark' : 'light') : mode;
+  useEffect(() => {
+    const el = document.documentElement;
+    el.dataset.theme = theme; el.dataset.mode = m;
+    const bg = getComputedStyle(el).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg || '#2b2350');
+  }, [theme, m]);
+}
+
+export function App() {
+  useThemeAttrs();
+  const onboarded = useStore(s => s.onboarded);
+  const lastPage = useStore(s => s.lastPage);
+  const [tab, setTab] = useState(() => (location.hash.slice(1) || 'home'));
+  const [page, setPage] = useState(lastPage);
+  const [adhkarSec, setAdhkarSec] = useState('morning');
+  const [settings, setSettings] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => { registerToast(m => { setMsg(m); setTimeout(() => setMsg(x => (x === m ? null : x)), 2200); }); }, []);
+  useEffect(() => { if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); }, [tab]);
+  useEffect(() => { try { navigator.storage?.persist?.(); } catch { /* ignore */ } }, []);
+
+  if (!onboarded) return <Onboarding />;
+
+  const nav = {
+    go: (t: string, opt?: { page?: number; section?: string }) => {
+      if (opt?.page) setPage(opt.page);
+      if (opt?.section) setAdhkarSec(opt.section);
+      setTab(t); window.scrollTo({ top: 0 });
+    },
+    openSettings: () => setSettings(true),
+  };
+
+  return (
+    <>
+      <main className="app">
+        {tab === 'home' && <Home nav={nav} />}
+        {tab === 'quran' && <Quran page={page} setPage={setPage} />}
+        {tab === 'adhkar' && <Adhkar sectionKey={adhkarSec} setSection={setAdhkarSec} />}
+        {tab === 'learn' && <Learn />}
+        {tab === 'journey' && <Journey />}
+      </main>
+      <nav className="nav" aria-label="التنقل">
+        <div className="nav-in">
+          {TABS.map(t => (
+            <button key={t.key} className={tab === t.key ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => nav.go(t.key)}>
+              <Icon name={t.icon} />{t.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <Sheet open={settings} onClose={() => setSettings(false)} title="الإعدادات">
+        <Settings onClose={() => setSettings(false)} />
+      </Sheet>
+      {msg && <div className="toast" role="status">{msg}</div>}
+    </>
+  );
+}
+
+function Onboarding() {
+  const [step, setStep] = useState(0);
+  const steps = [
+    {
+      title: 'أهلًا بيكي في رفيق',
+      body: (
+        <div className="stack center">
+          <img src="icons/icon-192.png" alt="" width={96} height={96} style={{ borderRadius: 24, margin: '0 auto' }} />
+          <p style={{ fontSize: 20, fontWeight: 600 }}>خطوة صغيرة كل يوم، تقرّبك من ربنا.</p>
+          <p className="muted">رفيق بيساعدك تتابعي صلاتك وورد القرآن والأذكار بهدوء، من غير ضغط ولا لوم. نظبط مع بعض كام حاجة بسيطة.</p>
+        </div>
+      ),
+    },
+    { title: 'اختاري الشكل اللي يريّحك', body: <ThemePicker /> },
+    { title: 'ورد القرآن', body: <GoalPicker /> },
+    { title: 'مكانك عشان مواقيت الصلاة', body: <LocationPicker /> },
+    {
+      title: 'جاهزين',
+      body: (
+        <div className="stack">
+          <p>تقدري تغيّري أي حاجة من دول بعدين من زرار الإعدادات في الرئيسية.</p>
+          <InstallHelp />
+          <p className="muted small">بياناتك بتتحفظ على الموبايل ده. التنبيهات وحفظ البيانات أونلاين جايين في المراحل الجاية.</p>
+        </div>
+      ),
+    },
+  ];
+  const s = steps[step];
+  return (
+    <main className="app" style={{ paddingBottom: 40 }}>
+      <div className="row" style={{ gap: 6, marginBottom: 18 }}>
+        {steps.map((_, i) => <i key={i} style={{ flex: 1, height: 5, borderRadius: 9, background: i <= step ? 'var(--accent)' : 'var(--line)' }} />)}
+      </div>
+      <h1 style={{ marginBottom: 16 }}>{s.title}</h1>
+      <div className="card">{s.body}</div>
+      <div className="row" style={{ marginTop: 16 }}>
+        {step > 0 && <button className="btn" onClick={() => setStep(step - 1)}>رجوع</button>}
+        <button className="btn primary grow" onClick={() => step < steps.length - 1 ? setStep(step + 1) : setState(st => ({ ...st, onboarded: true }))}>
+          {step < steps.length - 1 ? 'التالي' : 'يلا نبدأ'}
+        </button>
+      </div>
+    </main>
+  );
+}
