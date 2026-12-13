@@ -8,9 +8,10 @@ import { ShareSheet } from '../components/ShareSheet';
 import { ShareContent } from '../lib/shareImage';
 import { getSurahIntro, getTafsir, GHARIB, qulLink, quranComLink, REFLECTION_PROMPTS, TafsirKey, TAFSIRS, TAFSIR_NOTE } from '../lib/tafsir';
 import { PROPHETS } from '../data/prophets';
+import { TajweedLegend, TajweedText, useTajweed } from '../components/Tajweed';
 import { ayahNumber, JUZ_START, juzOfPage, loadQuran, QURAN_SOURCE, SURAHS, surahOfPage, TOTAL_PAGES, Verse } from '../lib/quran';
 
-export function Quran({ page, setPage, openStory }: { page: number; setPage: (p: number) => void; openStory?: (id: string) => void }) {
+export function Quran({ page, setPage, openStory, openHifz }: { page: number; setPage: (p: number) => void; openStory?: (id: string) => void; openHifz?: () => void }) {
   const [data, setData] = useState<Verse[][] | null>(null);
   const [err, setErr] = useState(false);
   const [index, setIndex] = useState(false);
@@ -21,6 +22,9 @@ export function Quran({ page, setPage, openStory }: { page: number; setPage: (p:
   const r = useReading();
   const today = dayKey();
   const touch = useRef<number | null>(null);
+  const tj = useTajweed();
+  const tjOn = useStore(s => s.settings.tajweed);
+  const [legend, setLegend] = useState(false);
 
   useEffect(() => { loadQuran().then(setData).catch(() => setErr(true)); }, []);
   useEffect(() => { actions.setLastPage(page); window.scrollTo({ top: 0 }); }, [page]);
@@ -56,6 +60,8 @@ export function Quran({ page, setPage, openStory }: { page: number; setPage: (p:
         <div className="row between small" style={{ marginTop: 6 }}>
           <span className="muted">النهارده: {arNum(t?.actual ?? 0)} / {arNum(t?.goal ?? 1)} {t?.covered ? '✓' : ''}</span>
           <div className="row" style={{ gap: 6 }}>
+            {openHifz && <button className="chip gold-chip" onClick={openHifz}>الحفظ</button>}
+            <button className={'chip' + (tjOn ? ' on' : '')} aria-pressed={tjOn} onClick={() => actions.settings({ tajweed: !tjOn })}>تجويد</button>
             <button className="chip" onClick={() => actions.settings({ quranFont: Math.max(18, font - 2) })} aria-label="تصغير الخط">أ-</button>
             <button className="chip" onClick={() => actions.settings({ quranFont: Math.min(40, font + 2) })} aria-label="تكبير الخط">أ+</button>
           </div>
@@ -74,11 +80,12 @@ export function Quran({ page, setPage, openStory }: { page: number; setPage: (p:
                   {v[0] !== 1 && v[0] !== 9 && data && <div className="basmala">{data[0][0][2]}</div>}
                 </>
               )}
-              <span className={'ayah' + (sel && sel[0] === v[0] && sel[1] === v[1] ? ' sel' : '')} onClick={() => setSel(v)}>{v[2]}</span>{' '}
+              <span className={'ayah' + (sel && sel[0] === v[0] && sel[1] === v[1] ? ' sel' : '')} onClick={() => setSel(v)}>{tj ? <TajweedText src={tj[v[0] - 1][v[1] - 1]} /> : v[2]}</span>{' '}
               <span className="ayah-n">{ayahNumber(v[1])}</span>{' '}
             </Fragment>
           ))}
         </div>
+        {tj && <button className="tj-hint" onClick={() => setLegend(true)}>معنى ألوان التجويد</button>}
         <div className="page-foot"><span>{arNum(page)}</span><span>الجزء {arNum(juzOfPage(page))}</span></div>
       </article>
 
@@ -100,6 +107,7 @@ export function Quran({ page, setPage, openStory }: { page: number; setPage: (p:
         <p className="muted small center">تقدري تسحبي الصفحة يمين وشمال. اضغطي على أي آية عشان تحفظيها أو تكتبي ملاحظة.</p>
       </div>
 
+      <Sheet open={legend} onClose={() => setLegend(false)} title="ألوان التجويد"><TajweedLegend /></Sheet>
       <VerseSheet v={sel} page={page} onClose={() => setSel(null)} />
       <IndexSheet open={index} onClose={() => setIndex(false)} go={p => { go(p); setIndex(false); }} />
     </div>

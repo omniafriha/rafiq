@@ -50,6 +50,7 @@ const SHORT: Record<PrayerStatus, string> = { green: 'بتأنٍ', orange: 'عل
 
 export function PrayerTracker({ day }: { day: DayKey }) {
   const rec = useStore(s => s.prayers[day]);
+  const sun = useStore(s => s.sunnah[day]);
   return (
     <div className="ptrack">
       {PRAYERS.map(p => (
@@ -67,8 +68,13 @@ export function PrayerTracker({ day }: { day: DayKey }) {
               );
             })}
           </div>
+          <button className={'sunnah' + (sun?.[p] ? ' on' : '')} aria-pressed={!!sun?.[p]} aria-label={'صليتي سنة ونوافل ' + PRAYER_NAME[p] + '؟'}
+            onClick={() => actions.setSunnah(day, p, sun?.[p] ? null : true)}>
+            <Icon name={sun?.[p] ? 'check' : 'plus'} size={16} /><span>سنة</span>
+          </button>
         </div>
       ))}
+      <p className="muted small">زرار «سنة» جنب كل صلاة عشان تسجلي إنك صليتي السنة أو النوافل بتاعتها.</p>
       <p className="muted small">اضغطي تاني على نفس الاختيار لو عايزة تشيليه. الألوان دي لمتابعتك الشخصية بس، ومش مقياس للقبول أو الإخلاص.</p>
     </div>
   );

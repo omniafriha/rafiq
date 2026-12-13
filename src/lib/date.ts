@@ -87,3 +87,9 @@ export const PERIOD_LABEL: Record<Period, string> = { day: 'اليوم', week: '
 export function arNum(n: number): string {
   return new Intl.NumberFormat('ar-EG').format(n);
 }
+
+/** "HH:MM" (24h) on the Cairo clock, for comparing against reminder times. */
+export function cairoHHMM(d: Date = new Date()): string {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+  return `${p.find(x => x.type === 'hour')!.value}:${p.find(x => x.type === 'minute')!.value}`;
+}

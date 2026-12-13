@@ -6,10 +6,13 @@ import { actions, DASH_CARDS, DashCard, defaultState, Mode, replaceState, ThemeK
 import { arNum, dayKey, hijriLabel } from '../lib/date';
 import { CITIES, METHODS, MethodKey, PRAYERS, PRAYER_NAME } from '../lib/prayer';
 import { goalOn } from '../lib/reading';
-import { QURAN_SOURCE } from '../lib/quran';
+import { QURAN_SOURCE, SURAHS } from '../lib/quran';
 import { ADHKAR_SOURCE } from '../data/adhkar';
+import { TAJWEED_SOURCE } from '../lib/tajweed';
+import { AUDIO_SOURCE } from '../lib/hifz';
 
 export const THEMES: { key: ThemeKey; name: string; sw: string }[] = [
+  { key: 'royal', name: 'ملكي', sw: 'linear-gradient(135deg,#06392c,#0f6b52 60%,#d9a93f)' },
   { key: 'galaxy', name: 'جالاكسي', sw: 'linear-gradient(135deg,#3a2f6e,#5b3fa6 60%,#c9a24b)' },
   { key: 'pink', name: 'وردي', sw: 'linear-gradient(135deg,#fbe6ea,#e9a3b6 60%,#d97f9c)' },
   { key: 'nature', name: 'طبيعة', sw: 'linear-gradient(135deg,#f5f3ea,#a9bf9d 55%,#5f8a5b)' },
@@ -34,6 +37,33 @@ export function ThemePicker() {
         {([['auto', 'زي الموبايل'], ['light', 'فاتح'], ['dark', 'غامق']] as [Mode, string][]).map(([k, l]) => (
           <button key={k} className={'chip' + (mode === k ? ' on' : '')} onClick={() => actions.settings({ mode: k })}>{l}</button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** Where the reading wird starts: any surah or any page, not only the beginning of the mushaf. */
+export function StartPicker({ onPicked }: { onPicked?: (page: number) => void }) {
+  const lastPage = useStore(s => s.lastPage);
+  const [pg, setPg] = useState(String(lastPage));
+  const set = (p: number, label: string) => { const v = Math.min(604, Math.max(1, p)); actions.setLastPage(v); setPg(String(v)); toast(`الورد هيبدأ من ${label}`); onPicked?.(v); };
+  return (
+    <div className="stack">
+      <div className="lbl">أبدأ الورد منين؟</div>
+      <p className="muted small">مش لازم من أول المصحف. اختاري سورة أو اكتبي رقم الصفحة. دلوقتي الورد واقف عند صفحة {arNum(lastPage)}.</p>
+      <div className="field">
+        <label htmlFor="start-surah">من سورة</label>
+        <select id="start-surah" value="" onChange={e => { const s = SURAHS[+e.target.value - 1]; if (s) set(s.page, 'سورة ' + s.name); }}>
+          <option value="">اختاري سورة…</option>
+          {SURAHS.map(s => <option key={s.n} value={s.n}>{arNum(s.n)}. سورة {s.name} (صفحة {arNum(s.page)})</option>)}
+        </select>
+      </div>
+      <div className="row">
+        <div className="field grow">
+          <label htmlFor="start-page">أو من صفحة</label>
+          <input id="start-page" type="number" inputMode="numeric" min={1} max={604} value={pg} onChange={e => setPg(e.target.value)} />
+        </div>
+        <button className="btn primary" style={{ alignSelf: 'end' }} onClick={() => set(+pg || 1, 'صفحة ' + arNum(Math.min(604, Math.max(1, +pg || 1))))}>تمام</button>
       </div>
     </div>
   );
@@ -112,7 +142,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   return (
     <div className="stack" style={{ gap: 14 }}>
       <section className="card"><h2 style={{ marginBottom: 10 }}>الشكل</h2><ThemePicker /></section>
-      <section className="card"><h2 style={{ marginBottom: 10 }}>ورد القرآن</h2><GoalPicker /></section>
+      <section className="card"><h2 style={{ marginBottom: 10 }}>ورد القرآن</h2><GoalPicker /><div style={{ marginTop: 14 }}><StartPicker /></div></section>
       <section className="card"><h2 style={{ marginBottom: 10 }}>مواقيت الصلاة</h2><LocationPicker />
         <details style={{ marginTop: 12 }}>
           <summary className="lbl">تعديل يدوي بالدقايق</summary>
@@ -152,14 +182,18 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <div className="stack" style={{ marginTop: 10 }}>
           <label className="row between">أذكار الصباح<input type="time" style={{ width: 130 }} value={s.reminders.morning} onChange={e => actions.settings({ reminders: { ...s.reminders, morning: e.target.value } })} /></label>
           <label className="row between">أذكار النوم<input type="time" style={{ width: 130 }} value={s.reminders.sleep} onChange={e => actions.settings({ reminders: { ...s.reminders, sleep: e.target.value } })} /></label>
+          <label className="row between">مراجعة اليوم («عملت إيه النهارده؟»)<input type="time" style={{ width: 130 }} value={s.reviewTime} onChange={e => actions.settings({ reviewTime: e.target.value || '22:00' })} /></label>
           <label className="row between">قبل الصلاة بـ (دقيقة)<input type="number" style={{ width: 90 }} value={s.reminders.beforePrayerMin} onChange={e => actions.settings({ reminders: { ...s.reminders, beforePrayerMin: +e.target.value || 0 } })} /></label>
           <p className="muted small">أذكار المساء: بعد المغرب. وتذكير متابعة لأذكار الصباح قبل العصر بساعة.</p>
+          <p className="muted small">مراجعة اليوم: لحد ما التنبيهات تشتغل، أول ما تفتحي التطبيق بعد الميعاد ده هتلاقي كارت «عملتي إيه النهارده؟» في الرئيسية.</p>
         </div>
       </section>
       <InstallHelp />
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>المصادر</h2>
         <p className="small">القرآن: {QURAN_SOURCE.text} <a href={QURAN_SOURCE.link} target="_blank" rel="noreferrer">QuranEnc</a></p>
+        <p className="small" style={{ marginTop: 6 }}>{TAJWEED_SOURCE}</p>
+        <p className="small" style={{ marginTop: 6 }}>{AUDIO_SOURCE}</p>
         <p className="small" style={{ marginTop: 6 }}>الأذكار: {ADHKAR_SOURCE.book}، {ADHKAR_SOURCE.author}.</p>
         <p className="small" style={{ marginTop: 6 }}>المواقيت: مكتبة Adhan للحساب الفلكي، بطريقة الهيئة المصرية العامة للمساحة افتراضيًا، بتوقيت القاهرة.</p>
       </section>

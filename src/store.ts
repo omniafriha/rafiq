@@ -2,24 +2,26 @@ import { useSyncExternalStore } from 'react';
 import { DayKey, dayKey } from './lib/date';
 import { GoalChange, ReadingEntry } from './lib/reading';
 import { PrayerKey, PrayerSettings } from './lib/prayer';
+import { HifzState, ReciterKey } from './lib/hifz';
 
 /*
  * Local-first storage. Everything lives on this phone (localStorage) until a Supabase account is connected.
  * The shapes match the tables in supabase/schema.sql so syncing later is a straight copy.
  */
 
-export type ThemeKey = 'galaxy' | 'pink' | 'nature' | 'classic' | 'midnight' | 'sky';
+export type ThemeKey = 'royal' | 'galaxy' | 'pink' | 'nature' | 'classic' | 'midnight' | 'sky';
 export type Mode = 'auto' | 'light' | 'dark';
 export type PrayerStatus = 'green' | 'orange' | 'red';
-export type DashCard = 'prayer' | 'quran' | 'adhkar' | 'tracker' | 'night' | 'week' | 'learn';
+export type DashCard = 'prayer' | 'quran' | 'hifz' | 'adhkar' | 'tracker' | 'night' | 'week' | 'learn';
 export const DASH_CARDS: Record<DashCard, string> = {
-  prayer: 'الصلاة القادمة', tracker: 'صلواتي النهارده', quran: 'وردي من القرآن', adhkar: 'الأذكار',
+  prayer: 'الصلاة القادمة', tracker: 'صلواتي النهارده', quran: 'وردي من القرآن', hifz: 'جزء الحفظ', adhkar: 'الأذكار',
   night: 'قيام الليل', week: 'الأسبوع', learn: 'اتعلم كل يوم',
 };
 
 export interface NightRecord { tahajjud?: boolean; qiyam?: boolean; witr?: boolean; rakaat?: number; note?: string }
 export interface Bookmark { page: number; ts: number }
 export interface SavedVerse { s: number; a: number; page: number; note: string; ts: number }
+export interface DayReview { best?: string; tomorrow?: string; hifz?: boolean; listened?: boolean; saved?: boolean; ts: number }
 export interface Reflection { id: string; text: string; s?: number; a?: number; ts: number }
 
 export interface State {
@@ -36,6 +38,9 @@ export interface State {
     dashboard: { order: DashCard[]; hidden: DashCard[] };
     reminders: { morning: string; evening: string; sleep: string; beforePrayerMin: number };
     quranFont: number;
+    reciter: ReciterKey;
+    reviewTime: string;
+    tajweed: boolean;
   };
   reading: ReadingEntry[];
   lastPage: number;
@@ -48,6 +53,10 @@ export interface State {
   night: Record<DayKey, NightRecord>;
   reflections: Reflection[];
   learning: { done: Record<string, number>; saved: string[] };
+  sunnah: Record<DayKey, Partial<Record<PrayerKey, boolean>>>;
+  hifz: HifzState;
+  reviews: Record<DayKey, DayReview>;
+  celebrated: Record<DayKey, string[]>;
 }
 
 const KEY = 'rafiq.v1';
@@ -58,15 +67,18 @@ export function defaultState(today = dayKey()): State {
     onboarded: false,
     startDate: today,
     settings: {
-      theme: 'galaxy',
+      theme: 'royal',
       mode: 'auto',
       goals: [{ from: '2000-01-01', goal: 1 }],
       carryForward: true,
       prayer: { lat: 30.0444, lng: 31.2357, city: 'القاهرة', method: 'Egyptian', asr: 'shafi', adjust: {} },
       hijriOffset: 0,
-      dashboard: { order: ['prayer', 'tracker', 'quran', 'adhkar', 'night', 'week', 'learn'], hidden: [] },
+      dashboard: { order: ['prayer', 'tracker', 'quran', 'hifz', 'adhkar', 'night', 'week', 'learn'], hidden: [] },
       reminders: { morning: '11:00', evening: 'بعد المغرب', sleep: '23:00', beforePrayerMin: 10 },
       quranFont: 26,
+      reciter: 'Alafasy_128kbps',
+      reviewTime: '22:00',
+      tajweed: true,
     },
     reading: [],
     lastPage: 1,
@@ -79,6 +91,10 @@ export function defaultState(today = dayKey()): State {
     night: {},
     reflections: [],
     learning: { done: {}, saved: [] },
+    sunnah: {},
+    hifz: { surah: 2, startDate: today, done: {} },
+    reviews: {},
+    celebrated: {},
   };
 }
 
@@ -90,7 +106,8 @@ function load(): State {
     const d = defaultState();
     // merge so new settings added in later versions get defaults
     const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) } } };
-    for (const c of d.settings.dashboard.order) if (!merged.settings.dashboard.order.includes(c)) merged.settings.dashboard.order.push(c);
+    const order = merged.settings.dashboard.order;
+    d.settings.dashboard.order.forEach((c, i) => { if (!order.includes(c)) order.splice(Math.min(i, order.length), 0, c); });
     return merged;
   } catch {
     return defaultState();
@@ -190,6 +207,31 @@ export const actions = {
   learned(cardId: string) { setState(s => ({ ...s, learning: { ...s.learning, done: { ...s.learning.done, [cardId]: s.learning.done[cardId] ?? Date.now() } } })); },
   toggleCard(cardId: string) {
     setState(s => ({ ...s, learning: { ...s.learning, saved: s.learning.saved.includes(cardId) ? s.learning.saved.filter(x => x !== cardId) : [...s.learning.saved, cardId] } }));
+  },
+  setSunnah(day: DayKey, p: PrayerKey, v: boolean | null) {
+    setState(s => {
+      const d = { ...(s.sunnah[day] ?? {}) };
+      if (v === null) delete d[p]; else d[p] = v;
+      return { ...s, sunnah: { ...s.sunnah, [day]: d } };
+    });
+  },
+  hifzDone(key: string, done: boolean) {
+    setState(s => {
+      const d = { ...s.hifz.done };
+      if (done) d[key] = d[key] ?? Date.now(); else delete d[key];
+      return { ...s, hifz: { ...s.hifz, done: d } };
+    });
+  },
+  hifzStart(day: DayKey) { setState(s => ({ ...s, hifz: { ...s.hifz, startDate: day } })); },
+  hifzSurah(surah: number, day: DayKey) { setState(s => ({ ...s, hifz: { ...s.hifz, surah, startDate: day } })); },
+  saveReview(day: DayKey, patch: Partial<DayReview>) {
+    setState(s => ({ ...s, reviews: { ...s.reviews, [day]: { ...(s.reviews[day] ?? {}), ...patch, ts: Date.now() } } }));
+  },
+  /** Returns true the first time this key is seen today, so each celebration shows once a day. */
+  markCelebrated(day: DayKey, key: string): boolean {
+    if (state.celebrated[day]?.includes(key)) return false;
+    setState(s => ({ ...s, celebrated: { [day]: [...(s.celebrated[day] ?? []), key] } }));
+    return true;
   },
   settings(patch: Partial<State['settings']>) {
     setState(s => ({ ...s, settings: { ...s.settings, ...patch } }));

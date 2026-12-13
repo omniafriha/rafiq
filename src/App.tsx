@@ -8,7 +8,12 @@ import { Quran } from './screens/Quran';
 import { Adhkar } from './screens/Adhkar';
 import { Learn, LearnTab } from './screens/Learn';
 import { Journey } from './screens/Journey';
-import { GoalPicker, InstallHelp, LocationPicker, Settings, ThemePicker } from './screens/Settings';
+import { Hifz } from './screens/Hifz';
+import { Review } from './screens/Review';
+import { useToday } from './hooks';
+import { CelebrationLayer } from './components/Celebrate';
+import { useCelebrations } from './celebrations';
+import { GoalPicker, StartPicker, InstallHelp, LocationPicker, Settings, ThemePicker } from './screens/Settings';
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -41,7 +46,11 @@ export function App() {
   useThemeAttrs();
   const onboarded = useStore(s => s.onboarded);
   const lastPage = useStore(s => s.lastPage);
-  const [tab, setTab] = useState(() => (location.hash.slice(1) || 'home'));
+  const initial = location.hash.slice(1) || 'home';
+  const [tab, setTab] = useState(() => (initial === 'review' ? 'home' : initial));
+  const [review, setReview] = useState(initial === 'review');
+  const today = useToday();
+  useCelebrations();
   const [page, setPage] = useState(lastPage);
   const [adhkarSec, setAdhkarSec] = useState('morning');
   const [learnTab, setLearnTab] = useState<LearnTab>('today');
@@ -62,21 +71,23 @@ export function App() {
       setTab(t); window.scrollTo({ top: 0 });
     },
     openSettings: () => setSettings(true),
+    openReview: () => setReview(true),
   };
 
   return (
     <>
       <main className="app">
         {tab === 'home' && <Home nav={nav} />}
-        {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} />}
+        {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} openHifz={() => nav.go('hifz')} />}
         {tab === 'adhkar' && <Adhkar sectionKey={adhkarSec} setSection={setAdhkarSec} />}
         {tab === 'learn' && <Learn tab={learnTab} setTab={setLearnTab} openPage={p => nav.go('quran', { page: p })} storyId={storyId} setStoryId={setStoryId} />}
         {tab === 'journey' && <Journey />}
+        {tab === 'hifz' && <Hifz openPage={p => nav.go('quran', { page: p })} back={() => nav.go('home')} />}
       </main>
       <nav className="nav" aria-label="التنقل">
         <div className="nav-in">
           {TABS.map(t => (
-            <button key={t.key} className={tab === t.key ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => nav.go(t.key)}>
+            <button key={t.key} className={tab === t.key || (tab === 'hifz' && t.key === 'quran') ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => nav.go(t.key)}>
               <Icon name={t.icon} />{t.label}
             </button>
           ))}
@@ -85,7 +96,11 @@ export function App() {
       <Sheet open={settings} onClose={() => setSettings(false)} title="الإعدادات">
         <Settings onClose={() => setSettings(false)} />
       </Sheet>
+      <Sheet open={review} onClose={() => setReview(false)} title="عملتي إيه النهارده؟">
+        <Review day={today} onClose={() => setReview(false)} openHifz={() => { setReview(false); nav.go('hifz'); }} />
+      </Sheet>
       {msg && <div className="toast" role="status">{msg}</div>}
+      <CelebrationLayer />
     </>
   );
 }
@@ -104,7 +119,7 @@ function Onboarding() {
       ),
     },
     { title: 'اختاري الشكل اللي يريّحك', body: <ThemePicker /> },
-    { title: 'ورد القرآن', body: <GoalPicker /> },
+    { title: 'ورد القرآن', body: <div className="stack" style={{ gap: 18 }}><GoalPicker /><StartPicker /></div> },
     { title: 'مكانك عشان مواقيت الصلاة', body: <LocationPicker /> },
     {
       title: 'جاهزين',

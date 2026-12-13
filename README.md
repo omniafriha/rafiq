@@ -16,6 +16,16 @@ A personal Islamic worship companion: an installable, Arabic-first (RTL) Progres
 - **Six themes** (Galaxy, Pink, Nature, Classic, Midnight, Sky), each light and dark.
 - **PWA**: installable, works offline (Quran text and fonts are cached), data saved on the device, JSON backup/restore.
 
+## Phase 3.5 (done)
+
+- **Memorization (جزء الحفظ)**: pick any surah; it is split into rub' al-hizb units (short surahs are one unit), one per week, weeks start on Saturday. Tarteel-style session: tap an ayah to play from there, repeat each ayah 1/3/5/10 times, repeat the whole range 1/2/3 times or continuously, speed, reciter (default Mishary Rashid Alafasy). Self-test mode hides the words, reveals word by word, and lets her mark each ayah right / needs review. There is no automatic voice checking (that needs a paid speech service). "Listen to all memorized" plays every memorized unit in order.
+- **Tajweed colours** in the mushaf and the memorization view, with a legend.
+- **Sunnah/nawafil** toggle next to each prayer.
+- **Nightly review** («عملتي إيه النهارده؟») at a chosen time (default 22:00): fill prayers, sunnah, Quran, memorization, adhkar, night prayer and two short notes; ends with a kind message. Until push exists it shows as a card on the home screen after that time, and at `#review`.
+- **Reading start point**: the wird can start from any surah or page.
+- **Celebrations**: confetti and an encouraging message once a day when the wird, an adhkar section or all five prayers are done, and when a memorization unit is marked memorized.
+- **Royal theme** (emerald and gold, new default) and a richer look for all themes.
+
 ## Content sources
 
 | Content | Source |
@@ -25,6 +35,9 @@ A personal Islamic worship companion: an installable, Arabic-first (RTL) Progres
 | Page/juz boundaries | `quran-meta` (Hafs, Madani 604-page mushaf) |
 | Adhkar | *Hisn al-Muslim*, Sa'id ibn Wahf al-Qahtani, via `rn0x/Adhkar-json`; hadith collection names matched from `osamayy/azkar-db` |
 | Prayer times | `adhan` (batoulapps) astronomical calculation |
+| Tajweed colours | Tanzil Uthmani text (tanzil.net) with GlobalQuran tajweed marks, via npm `@kmaslesa/tajweed` (U+0672 written back as U+0670 so fonts draw it) |
+| Memorization units | rub' al-hizb starts from `quran-meta` HizbQuarterList |
+| Recitation audio | EveryAyah.com per-ayah MP3 files (needs internet while listening) |
 
 Hadith authenticity grading is not shown yet (it is in the book's footnotes); the app says so instead of guessing.
 
