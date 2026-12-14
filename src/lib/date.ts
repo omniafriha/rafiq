@@ -56,6 +56,13 @@ export function shortLabel(k: DayKey): string {
  * Hijri date using the Umm al-Qura calendar, shifted by the user's offset.
  * Egypt's Dar al-Ifta announces months by moon sighting, so it can differ by a day: the offset fixes that.
  */
+/** Day and month only, e.g. "٦ رجب". */
+export function hijriShort(k: DayKey, offset = 0): string {
+  const d = keyToNoon(addDays(k, offset));
+  try { return new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', { timeZone: TZ, day: 'numeric', month: 'long' }).format(d); }
+  catch { return new Intl.DateTimeFormat('ar-EG-u-ca-islamic', { timeZone: TZ, day: 'numeric', month: 'long' }).format(d); }
+}
+
 export function hijriLabel(k: DayKey, offset = 0): string {
   const d = keyToNoon(addDays(k, offset));
   try {

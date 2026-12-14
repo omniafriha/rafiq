@@ -8,10 +8,12 @@ import { ShareSheet } from '../components/ShareSheet';
 import { ShareContent } from '../lib/shareImage';
 import { getSurahIntro, getTafsir, GHARIB, qulLink, quranComLink, REFLECTION_PROMPTS, TafsirKey, TAFSIRS, TAFSIR_NOTE } from '../lib/tafsir';
 import { PROPHETS } from '../data/prophets';
+import { finishWird, useWird } from './Wird';
 import { TajweedLegend, TajweedText, useTajweed } from '../components/Tajweed';
 import { ayahNumber, JUZ_START, juzOfPage, loadQuran, QURAN_SOURCE, SURAHS, surahOfPage, TOTAL_PAGES, Verse } from '../lib/quran';
 
-export function Quran({ page, setPage, openStory, openHifz }: { page: number; setPage: (p: number) => void; openStory?: (id: string) => void; openHifz?: () => void }) {
+export function Quran({ page, setPage, openStory, openHifz, backToWird }: { page: number; setPage: (p: number) => void; openStory?: (id: string) => void; openHifz?: () => void; backToWird?: () => void }) {
+  const w = useWird();
   const [data, setData] = useState<Verse[][] | null>(null);
   const [err, setErr] = useState(false);
   const [index, setIndex] = useState(false);
@@ -68,6 +70,19 @@ export function Quran({ page, setPage, openStory, openHifz }: { page: number; se
         </div>
       </div>
 
+      {page >= w.from && page <= w.to ? (
+        <div className="wird-bar">
+          <span className="small"><b>ورد اليوم</b>: صفحة {arNum(page - w.from + 1)} من {arNum(w.pages)}</span>
+          {page === w.to
+            ? <button className="btn gold" onClick={() => { finishWird(w.from, w.to); backToWird?.(); }}>أتممت الورد ✓</button>
+            : <button className="chip" onClick={backToWird}>الورد</button>}
+        </div>
+      ) : backToWird && (
+        <div className="wird-bar">
+          <span className="small muted">إنتي برا ورد اليوم (صفحة {arNum(w.from)}{w.to > w.from ? `–${arNum(w.to)}` : ''})</span>
+          <button className="chip" onClick={() => go(w.from)}>روحي للورد</button>
+        </div>
+      )}
       {suggest && <button className="note row" style={{ width: '100%', border: 0, marginBottom: 10, textAlign: 'start' }} onClick={() => openStory?.(suggest.id)}><Icon name="book" /><span className="grow">تحبي تقرئي قصة {suggest.id === 'isa' || suggest.id === 'zakariya' ? suggest.name : 'سيدنا ' + suggest.name} {suggest.id === 'isa' || suggest.id === 'zakariya' ? 'عليهم السلام' : 'عليه السلام'}؟</span><Icon name="next" /></button>}
       <article className="mushaf" style={{ ['--qsize' as any]: font + 'px' }}>
         {!data && <p className="empty">بيتحمّل المصحف…</p>}

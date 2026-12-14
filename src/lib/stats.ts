@@ -1,4 +1,4 @@
-import { DayKey, Period, rangeKeys, startOfPeriod } from './date';
+import { addDays, DayKey, Period, rangeKeys, startOfPeriod } from './date';
 import { PRAYERS, PrayerKey } from './prayer';
 import type { PrayerStatus, State } from '../store';
 
@@ -42,4 +42,24 @@ export function prayerDayTone(d: Partial<Record<PrayerKey, PrayerStatus>> | unde
 export function adhkarDone(rec: Record<string, number> | undefined, items: { id: string; count: number }[]): number {
   if (!rec) return 0;
   return items.filter(i => (rec[i.id] ?? 0) >= i.count).length;
+}
+
+/** Days (oldest first) where at least one whole adhkar section was finished, and how many sections were finished in all. */
+export function adhkarHistory(adhkar: State['adhkar'], sections: { items: { id: string; count: number }[] }[]): { days: DayKey[]; completions: number } {
+  const days: DayKey[] = [];
+  let completions = 0;
+  for (const k of Object.keys(adhkar).sort()) {
+    const n = sections.filter(s => s.items.length > 1 && adhkarDone(adhkar[k], s.items) === s.items.length).length;
+    if (n) { days.push(k); completions += n; }
+  }
+  return { days, completions };
+}
+
+/** Consecutive days in `days` ending today, or yesterday when today isn't done yet. */
+export function streakOf(days: DayKey[], today: DayKey): number {
+  const set = new Set(days);
+  let k = set.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (set.has(k)) { n++; k = addDays(k, -1); }
+  return n;
 }

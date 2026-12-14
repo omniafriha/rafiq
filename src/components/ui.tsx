@@ -93,3 +93,14 @@ export function Legend() {
 export function Progress({ value }: { value: number }) {
   return <div className="progress" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }} /></div>;
 }
+
+/** A compact bar of counters, like "🔥 ٢ يوم | ✓ ١١١ إتمام | ٦ رجب". */
+export function StatsBar({ items }: { items: { icon: string; value: string; label?: string }[] }) {
+  return (
+    <div className="statsbar">
+      {items.map((it, i) => (
+        <span key={i} className="st"><Icon name={it.icon} size={16} /><b>{it.value}</b>{it.label && <span>{it.label}</span>}</span>
+      ))}
+    </div>
+  );
+}

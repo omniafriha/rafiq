@@ -13,6 +13,7 @@ import { cardFor, KIND_LABEL } from '../data/learning';
 import { BAQARAH_QUARTERS, currentQuarter, memorized, planWeek } from '../lib/hifz';
 import { cairoHHMM } from '../lib/date';
 import { reviewDue } from '../lib/review';
+import { useWird } from './Wird';
 
 export interface Nav { go: (tab: string, opt?: { page?: number; section?: string }) => void; openSettings: () => void; openReview: () => void }
 
@@ -22,7 +23,7 @@ export function Home({ nav }: { nav: Nav }) {
   const r = useReading();
   const today = r.today;
   const cards: Record<DashCard, JSX.Element> = {
-    prayer: <NextPrayerCard key="prayer" />,
+    prayer: <div key="prayer" onClick={() => nav.go('prayer')} style={{ cursor: 'pointer' }}><NextPrayerCard /></div>,
     tracker: (
       <section className="card" key="tracker">
         <div className="card-h"><h2><span className="ic c1"><Icon name="check" /></span>صلواتي النهارده</h2><button className="chip" onClick={() => nav.go('journey')}>الإحصائيات</button></div>
@@ -91,7 +92,7 @@ function NextPrayerCard() {
 
 function QuranCard({ nav }: { nav: Nav }) {
   const r = useReading();
-  const lastPage = useStore(s => s.lastPage);
+  const w = useWird();
   const carry = useStore(s => s.settings.carryForward);
   const t = r.todayInfo;
   const goal = t?.goal ?? 1;
@@ -110,11 +111,11 @@ function QuranCard({ nav }: { nav: Nav }) {
       )}
       {ms && <p className="muted small">الإنجاز الجاي: {ms.title} (فاضل {arNum(ms.days - r.streak)})</p>}
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn primary grow" onClick={() => nav.go('quran', { page: lastPage })}><Icon name="book" />كمّلي من صفحة {arNum(lastPage)}</button>
+        <button className="btn primary grow" onClick={() => nav.go('wird')}><Icon name="book" />ورد اليوم: صفحة {arNum(w.from)}{w.to > w.from ? `–${arNum(w.to)}` : ''}</button>
         <button className="btn" onClick={() => { actions.addManual(1); toast('اتسجلت صفحة من مصحف ورقي'); }} aria-label="سجلي صفحة قريتيها من مصحف ورقي"><Icon name="plus" />ورقي</button>
       </div>
       <button className="linkish" style={{ marginTop: 10 }} onClick={() => setStart(true)}>عايزة أبدأ من سورة تانية؟</button>
-      <Sheet open={start} onClose={() => setStart(false)} title="بداية الورد"><StartPicker onPicked={p => { setStart(false); nav.go('quran', { page: p }); }} /></Sheet>
+      <Sheet open={start} onClose={() => setStart(false)} title="بداية الورد"><StartPicker onPicked={() => { setStart(false); nav.go('wird'); }} /></Sheet>
     </section>
   );
 }

@@ -24,6 +24,10 @@ export interface SavedVerse { s: number; a: number; page: number; note: string; 
 export interface DayReview { best?: string; tomorrow?: string; hifz?: boolean; listened?: boolean; saved?: boolean; ts: number }
 export interface Reflection { id: string; text: string; s?: number; a?: number; ts: number }
 
+export interface Alarm { on: boolean; time: string }
+export type AlarmKey = 'wird' | 'morning' | 'evening' | 'mulk' | 'baqarah' | 'kahf';
+export interface Khatma { pos: number; startedAt: DayKey; finished: { at: DayKey; from: number }[]; from: number }
+
 export interface State {
   version: 1;
   onboarded: boolean;
@@ -41,7 +45,10 @@ export interface State {
     reciter: ReciterKey;
     reviewTime: string;
     tajweed: boolean;
+    alarms: Record<AlarmKey, Alarm>;
+    bells: Record<PrayerKey | 'sunrise', boolean>;
   };
+  khatma: Khatma;
   reading: ReadingEntry[];
   lastPage: number;
   bookmarks: Bookmark[];
@@ -79,7 +86,17 @@ export function defaultState(today = dayKey()): State {
       reciter: 'Alafasy_128kbps',
       reviewTime: '22:00',
       tajweed: true,
+      alarms: {
+        wird: { on: false, time: '20:00' },
+        morning: { on: false, time: '07:00' },
+        evening: { on: false, time: '17:30' },
+        mulk: { on: false, time: '21:00' },
+        baqarah: { on: false, time: '20:30' },
+        kahf: { on: false, time: '10:00' },
+      },
+      bells: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
     },
+    khatma: { pos: 1, from: 1, startedAt: today, finished: [] },
     reading: [],
     lastPage: 1,
     bookmarks: [],
@@ -105,7 +122,9 @@ function load(): State {
     const s = JSON.parse(raw);
     const d = defaultState();
     // merge so new settings added in later versions get defaults
-    const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) } } };
+    const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) }, alarms: { ...d.settings.alarms, ...(s.settings?.alarms ?? {}) }, bells: { ...d.settings.bells, ...(s.settings?.bells ?? {}) } } };
+    // Older saves had no khatma: start it where the reader stopped.
+    if (!s.khatma) merged.khatma = { ...d.khatma, pos: s.lastPage ?? 1, from: s.lastPage ?? 1 };
     const order = merged.settings.dashboard.order;
     d.settings.dashboard.order.forEach((c, i) => { if (!order.includes(c)) order.splice(Math.min(i, order.length), 0, c); });
     return merged;
@@ -247,6 +266,27 @@ export const actions = {
     if (state.celebrated[day]?.includes(key)) return false;
     setState(s => ({ ...s, celebrated: { [day]: [...(s.celebrated[day] ?? []), key] } }));
     return true;
+  },
+  /** Finish the current wird: log its pages that weren't logged today, and move the khatma on. */
+  finishWird(from: number, to: number, day = dayKey()): 'next' | 'khatma' {
+    let res: 'next' | 'khatma' = 'next';
+    setState(s => {
+      const logged = new Set(s.reading.filter(e => e.date === day && e.source === 'app').map(e => e.page));
+      const add: ReadingEntry[] = [];
+      for (let p = from; p <= to; p++) if (!logged.has(p)) add.push({ id: uid(), date: day, pages: 1, page: p, source: 'app', ts: Date.now() });
+      let k = s.khatma;
+      if (to >= 604) {
+        res = 'khatma';
+        k = { pos: 1, from: 1, startedAt: day, finished: [...k.finished, { at: day, from: k.from }] };
+      } else k = { ...k, pos: to + 1 };
+      return { ...s, reading: [...s.reading, ...add], khatma: k, lastPage: k.pos };
+    });
+    return res;
+  },
+  setKhatmaPos(page: number) { setState(s => ({ ...s, khatma: { ...s.khatma, pos: page }, lastPage: page })); },
+  newKhatma(page: number, day = dayKey()) { setState(s => ({ ...s, khatma: { ...s.khatma, pos: page, from: page, startedAt: day }, lastPage: page })); },
+  setAlarm(k: AlarmKey, patch: Partial<Alarm>) {
+    setState(s => ({ ...s, settings: { ...s.settings, alarms: { ...s.settings.alarms, [k]: { ...s.settings.alarms[k], ...patch } } } }));
   },
   settings(patch: Partial<State['settings']>) {
     setState(s => ({ ...s, settings: { ...s.settings, ...patch } }));

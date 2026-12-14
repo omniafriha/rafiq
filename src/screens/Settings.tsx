@@ -46,7 +46,7 @@ export function ThemePicker() {
 export function StartPicker({ onPicked }: { onPicked?: (page: number) => void }) {
   const lastPage = useStore(s => s.lastPage);
   const [pg, setPg] = useState(String(lastPage));
-  const set = (p: number, label: string) => { const v = Math.min(604, Math.max(1, p)); actions.setLastPage(v); setPg(String(v)); toast(`الورد هيبدأ من ${label}`); onPicked?.(v); };
+  const set = (p: number, label: string) => { const v = Math.min(604, Math.max(1, p)); actions.setKhatmaPos(v); setPg(String(v)); toast(`الورد هيبدأ من ${label}`); onPicked?.(v); };
   return (
     <div className="stack">
       <div className="lbl">أبدأ الورد منين؟</div>

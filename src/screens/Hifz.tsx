@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { Progress, Sheet } from '../components/ui';
+import { Progress, Sheet, StatsBar } from '../components/ui';
+import { streakOf } from '../lib/stats';
 import { TajweedLegend, TajweedText, useTajweed } from '../components/Tajweed';
 import { celebrate } from '../components/Celebrate';
 import { toast } from '../hooks';
@@ -71,6 +72,7 @@ function useRecitation(reciter: ReciterKey) {
 
 export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: () => void }) {
   const h = useStore(s => s.hifz);
+  const hifzDays = [...new Set(Object.values(h.done).map(ts => dayKey(new Date(ts))))].sort();
   const reciter = useStore(s => s.settings.reciter);
   const tjOn = useStore(s => s.settings.tajweed);
   const tj = useTajweed();
@@ -121,6 +123,11 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
         </div>
         <button className="icon-btn" onClick={back} aria-label="رجوع"><Icon name="prev" /></button>
       </header>
+      <StatsBar items={[
+        { icon: 'flame', value: arNum(streakOf(hifzDays, dayKey())), label: 'يوم ورا بعض' },
+        { icon: 'check', value: arNum(Object.keys(h.done).length), label: 'ربع اتحفظ' },
+        { icon: 'calendar', value: arNum(hifzDays.length), label: 'يوم حفظ' },
+      ]} />
 
       <section className="card hero luxe">
         <div className="row between">

@@ -1,9 +1,20 @@
 import raw from './adhkar.json';
 
-export interface Dhikr { id: string; text: string; count: number; ref: string | null; virtue: string | null }
+/** `count` is what makes the dhikr done. `options` lets the user pick a bigger number (e.g. 10 or 100); the smallest still counts as done. */
+export interface Dhikr { id: string; text: string; count: number; ref: string | null; virtue: string | null; options?: number[] }
 export interface DhikrSection { key: string; title: string; chapter: number; chapterTitle: string; items: Dhikr[] }
 
-export const ADHKAR: DhikrSection[] = raw as DhikrSection[];
+/** The same tahleel comes twice in the morning and evening (10 times, then 100 times). Show it once with a choice. */
+function mergeTahleel(sections: DhikrSection[]): DhikrSection[] {
+  return sections.map(s => {
+    const a = s.items.find(i => i.id === s.key + '-18'), b = s.items.find(i => i.id === s.key + '-19');
+    if (!a || !b || a.count !== 10 || b.count !== 100) return s;
+    const merged: Dhikr = { ...a, options: [10, 100], virtue: a.virtue === b.virtue ? a.virtue : [a.virtue && `لو قلتيها ١٠ مرات: ${a.virtue}`, b.virtue && `لو قلتيها ١٠٠ مرة: ${b.virtue}`].filter(Boolean).join('\n') || null, ref: [a.ref, b.ref].filter(Boolean).join(' · ') || null };
+    return { ...s, items: s.items.filter(i => i !== b).map(i => (i === a ? merged : i)) };
+  });
+}
+
+export const ADHKAR: DhikrSection[] = mergeTahleel(raw as DhikrSection[]);
 export const section = (key: string) => ADHKAR.find(s => s.key === key)!;
 
 export const ADHKAR_SOURCE = {

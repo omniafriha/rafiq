@@ -10,6 +10,9 @@ import { Learn, LearnTab } from './screens/Learn';
 import { Journey } from './screens/Journey';
 import { Hifz } from './screens/Hifz';
 import { Review } from './screens/Review';
+import { Wird } from './screens/Wird';
+import { Prayer } from './screens/Prayer';
+import { More } from './screens/More';
 import { useToday } from './hooks';
 import { CelebrationLayer } from './components/Celebrate';
 import { useCelebrations } from './celebrations';
@@ -17,11 +20,13 @@ import { GoalPicker, StartPicker, InstallHelp, LocationPicker, Settings, ThemePi
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
-  { key: 'quran', label: 'القرآن', icon: 'book' },
+  { key: 'wird', label: 'ورد اليوم', icon: 'book' },
   { key: 'adhkar', label: 'الأذكار', icon: 'beads' },
-  { key: 'learn', label: 'التعلم', icon: 'learn' },
-  { key: 'journey', label: 'رحلتي', icon: 'chart' },
+  { key: 'prayer', label: 'الصلاة', icon: 'mosque' },
+  { key: 'more', label: 'المزيد', icon: 'more' },
 ];
+// Screens opened from inside a tab light up that tab.
+const PARENT: Record<string, string> = { quran: 'wird', hifz: 'wird', learn: 'more', journey: 'more' };
 
 function useThemeAttrs() {
   const theme = useStore(s => s.settings.theme);
@@ -52,7 +57,7 @@ export function App() {
   const today = useToday();
   useCelebrations();
   const [page, setPage] = useState(lastPage);
-  const [adhkarSec, setAdhkarSec] = useState('morning');
+  const [adhkarSec, setAdhkarSec] = useState('');
   const [learnTab, setLearnTab] = useState<LearnTab>('today');
   const [storyId, setStoryId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
@@ -67,7 +72,7 @@ export function App() {
   const nav = {
     go: (t: string, opt?: { page?: number; section?: string }) => {
       if (opt?.page) setPage(opt.page);
-      if (opt?.section) setAdhkarSec(opt.section);
+      if (t === 'adhkar') setAdhkarSec(opt?.section ?? '');
       setTab(t); window.scrollTo({ top: 0 });
     },
     openSettings: () => setSettings(true),
@@ -79,7 +84,10 @@ export function App() {
       <StorageWarning />
       <main className="app">
         {tab === 'home' && <Home nav={nav} />}
-        {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} openHifz={() => nav.go('hifz')} />}
+        {tab === 'wird' && <Wird openPage={p => nav.go('quran', { page: p })} />}
+        {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} openHifz={() => nav.go('hifz')} backToWird={() => nav.go('wird')} />}
+        {tab === 'prayer' && <Prayer />}
+        {tab === 'more' && <More nav={nav} />}
         {tab === 'adhkar' && <Adhkar sectionKey={adhkarSec} setSection={setAdhkarSec} />}
         {tab === 'learn' && <Learn tab={learnTab} setTab={setLearnTab} openPage={p => nav.go('quran', { page: p })} storyId={storyId} setStoryId={setStoryId} />}
         {tab === 'journey' && <Journey />}
@@ -88,7 +96,7 @@ export function App() {
       <nav className="nav" aria-label="التنقل">
         <div className="nav-in">
           {TABS.map(t => (
-            <button key={t.key} className={tab === t.key || (tab === 'hifz' && t.key === 'quran') ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => nav.go(t.key)}>
+            <button key={t.key} className={tab === t.key || PARENT[tab] === t.key ? 'on' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => nav.go(t.key)}>
               <Icon name={t.icon} />{t.label}
             </button>
           ))}
