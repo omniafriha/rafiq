@@ -349,3 +349,6 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 @keyframes spin-in { from { transform: rotate(-120deg) scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+
+.storage-warn { position: sticky; top: 0; z-index: 70; margin: 8px 12px; padding: 12px 14px; border-radius: 16px; background: #fff4e5; color: #5a3b00; border: 1px solid #f0c27a; }
+.storage-warn p { margin: 6px 0 10px; line-height: 1.7; }

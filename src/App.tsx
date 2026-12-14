@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './components/Icon';
 import { Sheet } from './components/ui';
 import { registerToast } from './hooks';
-import { setState, useStore } from './store';
+import { inAppBrowser, setState, storageOK, useStore } from './store';
 import { Home } from './screens/Home';
 import { Quran } from './screens/Quran';
 import { Adhkar } from './screens/Adhkar';
@@ -62,7 +62,7 @@ export function App() {
   useEffect(() => { if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); }, [tab]);
   useEffect(() => { try { navigator.storage?.persist?.(); } catch { /* ignore */ } }, []);
 
-  if (!onboarded) return <Onboarding />;
+  if (!onboarded) return <><StorageWarning /><Onboarding /></>;
 
   const nav = {
     go: (t: string, opt?: { page?: number; section?: string }) => {
@@ -76,6 +76,7 @@ export function App() {
 
   return (
     <>
+      <StorageWarning />
       <main className="app">
         {tab === 'home' && <Home nav={nav} />}
         {tab === 'quran' && <Quran page={page} setPage={setPage} openStory={id => { setStoryId(id); setLearnTab('stories'); nav.go('learn'); }} openHifz={() => nav.go('hifz')} />}
@@ -147,5 +148,20 @@ function Onboarding() {
         </button>
       </div>
     </main>
+  );
+}
+
+function StorageWarning() {
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+  const [hidden, setHidden] = useState(false);
+  if (hidden || (storageOK && (!inAppBrowser || standalone))) return null;
+  return (
+    <div className="storage-warn" role="alert">
+      <b>تنبيه: تقدمك ممكن يضيع</b>
+      <p>{storageOK
+        ? 'إنتي فاتحة رفيق من جوه تطبيق تاني (زي فيسبوك أو واتساب)، وده بيمسح اللي بتسجليه لما تقفليه. افتحي اللينك في Chrome أو Safari، وبعدها ضيفيه على الشاشة الرئيسية.'
+        : 'المتصفح ده مش بيحفظ البيانات (ممكن يكون وضع التصفح الخفي). افتحي رفيق في Chrome أو Safari العادي، وبعدها ضيفيه على الشاشة الرئيسية.'}</p>
+      <button className="btn" onClick={() => setHidden(true)}>تمام</button>
+    </div>
   );
 }

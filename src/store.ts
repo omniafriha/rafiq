@@ -114,6 +114,21 @@ function load(): State {
   }
 }
 
+/** True when this browser really keeps what we save (false in private mode or blocked storage). */
+export const storageOK: boolean = (() => {
+  try {
+    const k = 'rafiq.test';
+    localStorage.setItem(k, '1');
+    const ok = localStorage.getItem(k) === '1';
+    localStorage.removeItem(k);
+    return ok;
+  } catch { return false; }
+})();
+
+/** Browsers inside other apps (Facebook, Instagram, WhatsApp, TikTok, Android WebView) often wipe saved data when closed. */
+export const inAppBrowser: boolean = typeof navigator !== 'undefined' &&
+  /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent);
+
 let state: State = typeof localStorage !== 'undefined' ? load() : defaultState();
 const listeners = new Set<() => void>();
 
