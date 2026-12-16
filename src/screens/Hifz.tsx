@@ -4,6 +4,7 @@ import { Progress, Sheet, StatsBar } from '../components/ui';
 import { streakOf } from '../lib/stats';
 import { TajweedLegend, TajweedText, useTajweed } from '../components/Tajweed';
 import { celebrate } from '../components/Celebrate';
+import { useVoiceTasmee } from '../components/VoiceTasmee';
 import { toast } from '../hooks';
 import { actions, useStore } from '../store';
 import { arNum, dayKey } from '../lib/date';
@@ -107,6 +108,11 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
   const ayat: Ayah[] = ayatOf([unit]);
   const unitDone = !!h.done[unitKey(unit)];
   const okCount = Object.values(checked).filter(v => v === 'ok').length;
+  const voice = useVoiceTasmee(
+    mode === 'test' && !!data, ayat, text, shown,
+    (k, n) => setShown(x => ({ ...x, [k]: Math.max(x[k] ?? 0, n) })),
+    (a, v) => setChecked(c => ({ ...c, [a]: v })),
+  );
 
   const markDone = () => {
     actions.hifzDone(unitKey(unit), true);
@@ -158,7 +164,8 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
           <button role="tab" aria-selected={mode === 'read'} className={mode === 'read' ? 'on' : ''} onClick={() => setMode('read')}><Icon name="eye" size={18} />قراءة وسماع</button>
           <button role="tab" aria-selected={mode === 'test'} className={mode === 'test' ? 'on' : ''} onClick={() => setMode('test')}><Icon name="eyeoff" size={18} />تسميع</button>
         </div>
-        {mode === 'test' && <p className="muted small" style={{ marginTop: 8 }}>الآيات مستخبية. سمّعي من حفظك، واضغطي على الآية تكشفي كلمة كلمة لو احتجتي. وبعدها علّمي: صح ولا محتاجة مراجعة.</p>}
+        {mode === 'test' && <p className="muted small" style={{ marginTop: 8 }}>الآيات مستخبية. سمّعي من حفظك، واضغطي على الآية تكشفي كلمة كلمة لو احتجتي. وبعدها علّمي: صح ولا محتاجة مراجعة. أو سمّعي بصوتك والتطبيق يتابع معاكي.</p>}
+        {mode === 'test' && data && voice.panel}
         {mode === 'read' && <p className="muted small" style={{ marginTop: 8 }}>اضغطي على أي آية تسمعيها وتكرريها. {tjOn && <button className="linkish" onClick={() => setLegend(true)}>معنى ألوان التجويد</button>}</p>}
 
         <div className="mushaf hifz-text" style={{ marginTop: 10 }}>
@@ -175,14 +182,18 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
               })}
             </div>
           )}
-          {data && mode === 'test' && ayat.map(([s, a]) => {
+          {data && mode === 'test' && ayat.map(([s, a], ai) => {
             const words = (text.get(a) ?? '').split(/\s+/);
             const k = `${s}:${a}`;
             const n = shown[k] ?? 0;
             return (
-              <div key={a} className={'test-ayah' + (checked[a] ? ' ' + checked[a] : '')}>
+              <div key={a} data-ayah={a} className={'test-ayah' + (checked[a] ? ' ' + checked[a] : '') + (voice.isCurrent(ai) ? ' tas-cur' : '')}>
                 <div className="qtext" onClick={() => setShown(x => ({ ...x, [k]: Math.min(words.length, n + 1) }))}>
-                  {words.map((w, wi) => wi < n ? <span key={wi}>{w} </span> : <span key={wi} className="hidden-word" aria-hidden="true">{w} </span>)}
+                  {words.map((w, wi) => {
+                    if (wi >= n) return <span key={wi} className="hidden-word" aria-hidden="true">{w} </span>;
+                    const c = voice.wordClass(k, wi);
+                    return <span key={wi} className={c || undefined} aria-hidden={c.startsWith('hidden-word') || undefined}>{w} </span>;
+                  })}
                   <span className="ayah-n">{ayahNumber(a)}</span>
                 </div>
                 <div className="row wrap" style={{ gap: 6 }}>
