@@ -9,6 +9,7 @@ import { adhkarDone, periodRange, prayerDayTone, prayerSummary } from '../lib/st
 import { PRAYERS, PRAYER_NAME } from '../lib/prayer';
 import { MILESTONES } from '../lib/motivation';
 import { section } from '../data/adhkar';
+import { StreaksCard } from '../components/Streaks';
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -35,7 +36,8 @@ export function Journey() {
   return (
     <div>
       <header className="top"><div><h1>رحلتي</h1><p className="muted small">متابعة شخصية ليكي انتي بس. مش مقياس للقبول.</p></div></header>
-      <div className="seg" style={{ marginBottom: 12 }}>
+      <StreaksCard />
+      <div className="seg" style={{ margin: '12px 0' }}>
         {(Object.keys(PERIOD_LABEL) as Period[]).map(p => <button key={p} className={'chip' + (period === p ? ' on' : '')} onClick={() => setPeriod(p)}>{PERIOD_LABEL[p]}</button>)}
       </div>
 

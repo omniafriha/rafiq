@@ -21,12 +21,14 @@ import { GoalPicker, StartPicker, InstallHelp, LocationPicker, Settings, ThemePi
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
   { key: 'wird', label: 'ورد اليوم', icon: 'book' },
+  { key: 'hifz', label: 'الحفظ', icon: 'headphones' },
   { key: 'adhkar', label: 'الأذكار', icon: 'beads' },
   { key: 'prayer', label: 'الصلاة', icon: 'mosque' },
   { key: 'more', label: 'المزيد', icon: 'more' },
 ];
 // Screens opened from inside a tab light up that tab.
-const PARENT: Record<string, string> = { quran: 'wird', hifz: 'wird', learn: 'more', journey: 'more' };
+// Memorization has its own tab: it is not the daily khatma wird.
+const PARENT: Record<string, string> = { quran: 'wird', learn: 'more', journey: 'home' };
 
 function useThemeAttrs() {
   const theme = useStore(s => s.settings.theme);

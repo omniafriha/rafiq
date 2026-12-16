@@ -14,6 +14,7 @@ import { BAQARAH_QUARTERS, currentQuarter, memorized, planWeek } from '../lib/hi
 import { cairoHHMM } from '../lib/date';
 import { reviewDue } from '../lib/review';
 import { useWird } from './Wird';
+import { StreaksCard } from '../components/Streaks';
 
 export interface Nav { go: (tab: string, opt?: { page?: number; section?: string }) => void; openSettings: () => void; openReview: () => void }
 
@@ -23,6 +24,7 @@ export function Home({ nav }: { nav: Nav }) {
   const r = useReading();
   const today = r.today;
   const cards: Record<DashCard, JSX.Element> = {
+    streaks: <StreaksCard key="streaks" more={() => nav.go('journey')} open={k => k === 'quran' ? nav.go('wird') : k === 'prayer' ? nav.go('prayer') : nav.go('adhkar', { section: k })} />,
     prayer: <div key="prayer" onClick={() => nav.go('prayer')} style={{ cursor: 'pointer' }}><NextPrayerCard /></div>,
     tracker: (
       <section className="card" key="tracker">

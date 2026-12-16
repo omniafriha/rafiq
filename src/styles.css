@@ -137,7 +137,7 @@ p { margin: 0; }
 
 /* bottom nav */
 .nav { position: fixed; bottom: 0; inset-inline: 0; z-index: 20; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
-.nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); }
+.nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); }
 .nav button { background: none; border: 0; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--muted); }
 .nav button svg { width: 24px; height: 24px; }
 .nav button.on { color: var(--accent); font-weight: 700; }
@@ -300,6 +300,18 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 .test-ayah.ok .qtext { color: var(--green); }
 .test-ayah.again { background: color-mix(in srgb, var(--orange) 8%, transparent); border-radius: 12px; }
 .hidden-word { color: transparent; background: color-mix(in srgb, var(--accent) 14%, var(--bg2)); border-radius: 8px; margin-inline-end: 2px; user-select: none; }
+/* استمراريتي */
+.streaks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.streak { display: grid; gap: 6px; text-align: start; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; color: var(--ink); font: inherit; }
+.streak:disabled { opacity: 1; cursor: default; }
+.streak.done { border-color: color-mix(in srgb, var(--green) 45%, var(--line)); background: color-mix(in srgb, var(--green) 8%, var(--bg2)); }
+.streak .ic { width: 30px; height: 30px; border-radius: 10px; }
+.streak .ic svg { width: 17px; height: 17px; }
+.streak-label { font-size: 14px; }
+.streak-num { font-size: 13px; color: var(--muted); }
+.streak-num b { font-size: 28px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.streak-today { font-size: 12px; color: var(--muted); }
+.streak-today.on { color: var(--green); font-weight: 700; }
 /* تسميع بالصوت */
 .tas-panel { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--bg2); }
 .tas-panel.on { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,.12); }

@@ -12,8 +12,9 @@ import { HifzState, ReciterKey } from './lib/hifz';
 export type ThemeKey = 'royal' | 'galaxy' | 'pink' | 'nature' | 'classic' | 'midnight' | 'sky';
 export type Mode = 'auto' | 'light' | 'dark';
 export type PrayerStatus = 'green' | 'orange' | 'red';
-export type DashCard = 'prayer' | 'quran' | 'hifz' | 'adhkar' | 'tracker' | 'night' | 'week' | 'learn';
+export type DashCard = 'streaks' | 'prayer' | 'quran' | 'hifz' | 'adhkar' | 'tracker' | 'night' | 'week' | 'learn';
 export const DASH_CARDS: Record<DashCard, string> = {
+  streaks: 'استمراريتي',
   prayer: 'الصلاة القادمة', tracker: 'صلواتي النهارده', quran: 'وردي من القرآن', hifz: 'جزء الحفظ', adhkar: 'الأذكار',
   night: 'قيام الليل', week: 'الأسبوع', learn: 'اتعلم كل يوم',
 };
@@ -80,7 +81,7 @@ export function defaultState(today = dayKey()): State {
       carryForward: true,
       prayer: { lat: 30.0444, lng: 31.2357, city: 'القاهرة', method: 'Egyptian', asr: 'shafi', adjust: {} },
       hijriOffset: 0,
-      dashboard: { order: ['prayer', 'tracker', 'quran', 'hifz', 'adhkar', 'night', 'week', 'learn'], hidden: [] },
+      dashboard: { order: ['streaks', 'prayer', 'tracker', 'quran', 'hifz', 'adhkar', 'night', 'week', 'learn'], hidden: [] },
       reminders: { morning: '11:00', evening: 'بعد المغرب', sleep: '23:00', beforePrayerMin: 10 },
       quranFont: 26,
       reciter: 'Alafasy_128kbps',

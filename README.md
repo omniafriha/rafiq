@@ -27,6 +27,11 @@ A personal Islamic worship companion: an installable, Arabic-first (RTL) Progres
 - **Celebrations**: confetti and an encouraging message once a day when the wird, an adhkar section or all five prayers are done, and when a memorization unit is marked memorized.
 - **Royal theme** (emerald and gold, new default) and a richer look for all themes.
 
+## Streaks and separate memorization tab
+
+- **استمراريتي** (first card on the home screen, also at the top of «رحلتي»): days in a row and the longest run for the four daily basics. A day counts when the whole morning / evening adhkar section is finished, at least one Quran page is read, or all five prayers are recorded. A run only breaks after a whole day passes without it. One kind line names what is left today, or the run that would break. Logic in `src/lib/habits.ts` (tests in `tests/habits.test.ts`).
+- **الحفظ** has its own tab, so memorization (e.g. Al-Baqarah) is kept apart from «ورد اليوم», the daily khatma wird.
+
 ## Content sources
 
 | Content | Source |
