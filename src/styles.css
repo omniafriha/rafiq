@@ -405,7 +405,9 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 .tapcount { margin: 22px auto 8px; width: 118px; height: 118px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle at 35% 30%, var(--hero2), var(--hero1)); color: var(--hero-ink); box-shadow: 0 14px 30px -18px var(--hero1); }
 .tapcount b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
 .tapcount span { font-size: 12px; opacity: .85; }
-.tapcount.done { background: var(--green); color: #fff; }
+.tapcount { border: 7px solid transparent; background: radial-gradient(circle at 35% 30%, var(--hero2), var(--hero1)) padding-box, conic-gradient(var(--accent2) calc(var(--p, 0) * 1turn), color-mix(in srgb, var(--hero1) 25%, transparent) 0) border-box; transition: transform .08s; }
+.tapcount.done { background: var(--green); color: #fff; border-color: color-mix(in srgb, var(--green) 60%, #fff); }
+.times-chip { font-size: 12px; padding: 4px 10px; min-height: 0; }
 .reader-body.tap:active .tapcount { transform: scale(.96); }
 .reader-foot { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
 .reader .icon-btn { color: inherit; }

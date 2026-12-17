@@ -65,3 +65,6 @@ node scripts/prep-quran.mjs && node scripts/prep-adhkar.mjs   # rebuild content 
 ```
 
 The AI assistant planned for Phase 4 is called **دليل (Dalil)**.
+
+## Adhkar countdown
+Each dhikr shows how many times it should be said (chip at the top). The big circle starts at that number and counts down with every tap, with a ring that fills up; at zero it shows ✓ and moves to the next dhikr.

@@ -95,7 +95,7 @@ export function Adhkar({ sectionKey, setSection }: { sectionKey: string; setSect
 const timesLabel = (n: number) => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? `${arNum(n)} مرات` : `${arNum(n)} مرة`;
 const vibrate = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
 
-/** One dhikr per page. Tapping anywhere on the page counts; when the count is reached it turns to the next page. */
+/** One dhikr per page. Tapping anywhere on the page counts down from the number of times it is said; at zero it turns to the next page. */
 function Reader({ title, list, back }: { title: string; list: Entry[]; back: () => void }) {
   const today = dayKey();
   const rec = useStore(s => s.adhkar[today]) ?? {};
@@ -173,7 +173,10 @@ function Reader({ title, list, back }: { title: string; list: Entry[]; back: () 
           window.setTimeout(() => { touch.current = null; }, 0);
         }}
       >
-        <p className="muted small" style={{ marginBottom: 8 }}>{arNum(i + 1)} من {arNum(list.length)}{list[0].s !== s ? ` · ${s.title}` : ''}</p>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <p className="muted small">{arNum(i + 1)} من {arNum(list.length)}{list[0].s !== s ? ` · ${s.title}` : ''}</p>
+          <span className="chip times-chip">{timesLabel(target)}</span>
+        </div>
         <p className="dtext">{d.text}</p>
         {s.key === 'evening' && /أَصْبَحْ/.test(d.text) && <p className="small muted">في المساء قولي الصيغة اللي بين القوسين [ وإذا أمسى قال… ].</p>}
         {d.virtue && <p className="virtue">{d.virtue}</p>}
@@ -186,11 +189,16 @@ function Reader({ title, list, back }: { title: string; list: Entry[]; back: () 
           </div>
         )}
         {d.options && <p className="muted small" style={{ marginTop: 6 }}>لو اخترتي {arNum(d.options[0])} وخلصتيها، الذكر بيتحسب متعمل.</p>}
-        <div className={'tapcount' + (complete ? ' done' : '')} aria-live="polite">
-          <b>{complete ? '✓' : arNum(value)}</b>
-          <span>{complete ? 'تمّ' : `من ${timesLabel(target)}`}</span>
+        <div
+          className={'tapcount' + (complete ? ' done' : '')}
+          style={{ '--p': Math.min(1, value / target) } as React.CSSProperties}
+          aria-live="polite"
+          aria-label={complete ? 'تمّ' : `فاضل ${arNum(target - value)} من ${arNum(target)}`}
+        >
+          <b>{complete ? '✓' : arNum(target - value)}</b>
+          <span>{complete ? 'تمّ' : value ? `فاضل من ${arNum(target)}` : target === 1 ? 'مرة واحدة' : target <= 10 ? 'مرات' : 'مرة'}</span>
         </div>
-        <p className="muted small center">اضغطي في أي مكان في الصفحة عشان تعدّي</p>
+        <p className="muted small center">{complete ? 'اضغطي عشان تروحي للي بعده' : 'كل ضغطة في أي مكان في الصفحة بتنقّص واحدة'}</p>
         <p className="src" style={{ marginTop: 14 }}>
           المصدر: حصن المسلم، باب «{s.chapterTitle}»{d.ref ? ` · ${/سورة|آية/.test(d.ref) ? d.ref : 'رواه ' + d.ref}` : ''}
         </p>
