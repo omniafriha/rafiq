@@ -23,9 +23,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,otf}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globIgnores: ['data/tafsir/**'],
+        globIgnores: ['data/tafsir/**', 'push-sw.js'],
         runtimeCaching: [
           { urlPattern: /\/data\/tafsir\//, handler: 'CacheFirst', options: { cacheName: 'tafsir-local', expiration: { maxEntries: 400 } } },
           { urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api@/, handler: 'CacheFirst', options: { cacheName: 'tafsir-remote', expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [0, 200] } } },

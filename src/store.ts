@@ -26,6 +26,8 @@ export interface DayReview { best?: string; tomorrow?: string; hifz?: boolean; l
 export interface Reflection { id: string; text: string; s?: number; a?: number; ts: number }
 
 export interface Alarm { on: boolean; time: string }
+export type PushKey = 'review' | 'kahf' | 'hifz' | 'morning' | 'evening' | 'sleep' | 'wird';
+export interface PushItem { on: boolean; time: string; day?: number }
 export type AlarmKey = 'wird' | 'morning' | 'evening' | 'mulk' | 'baqarah' | 'kahf';
 export interface Khatma { pos: number; startedAt: DayKey; finished: { at: DayKey; from: number }[]; from: number }
 
@@ -47,6 +49,7 @@ export interface State {
     reviewTime: string;
     tajweed: boolean;
     alarms: Record<AlarmKey, Alarm>;
+    push: { on: boolean; items: Record<PushKey, PushItem> };
     bells: Record<PrayerKey | 'sunrise', boolean>;
   };
   khatma: Khatma;
@@ -95,6 +98,15 @@ export function defaultState(today = dayKey()): State {
         baqarah: { on: false, time: '20:30' },
         kahf: { on: false, time: '10:00' },
       },
+      push: { on: false, items: {
+        review: { on: true, time: '22:00' },
+        kahf: { on: true, time: '10:00', day: 5 },
+        hifz: { on: true, time: '20:00', day: 3 },
+        morning: { on: false, time: '07:00' },
+        evening: { on: false, time: '17:00' },
+        sleep: { on: false, time: '23:00' },
+        wird: { on: false, time: '20:00' },
+      } },
       bells: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
     },
     khatma: { pos: 1, from: 1, startedAt: today, finished: [] },
@@ -123,7 +135,7 @@ function load(): State {
     const s = JSON.parse(raw);
     const d = defaultState();
     // merge so new settings added in later versions get defaults
-    const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) }, alarms: { ...d.settings.alarms, ...(s.settings?.alarms ?? {}) }, bells: { ...d.settings.bells, ...(s.settings?.bells ?? {}) } } };
+    const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) }, alarms: { ...d.settings.alarms, ...(s.settings?.alarms ?? {}) }, bells: { ...d.settings.bells, ...(s.settings?.bells ?? {}) }, push: { ...d.settings.push, ...(s.settings?.push ?? {}), items: { ...d.settings.push.items, ...(s.settings?.push?.items ?? {}) } } } };
     // Older saves had no khatma: start it where the reader stopped.
     if (!s.khatma) merged.khatma = { ...d.khatma, pos: s.lastPage ?? 1, from: s.lastPage ?? 1 };
     const order = merged.settings.dashboard.order;
@@ -286,6 +298,12 @@ export const actions = {
   },
   setKhatmaPos(page: number) { setState(s => ({ ...s, khatma: { ...s.khatma, pos: page }, lastPage: page })); },
   newKhatma(page: number, day = dayKey()) { setState(s => ({ ...s, khatma: { ...s.khatma, pos: page, from: page, startedAt: day }, lastPage: page })); },
+  setPushOn(on: boolean) {
+    setState(s => ({ ...s, settings: { ...s.settings, push: { ...s.settings.push, on } } }));
+  },
+  setPushItem(k: PushKey, patch: Partial<PushItem>) {
+    setState(s => ({ ...s, settings: { ...s.settings, push: { ...s.settings.push, items: { ...s.settings.push.items, [k]: { ...s.settings.push.items[k], ...patch } } } } }));
+  },
   setAlarm(k: AlarmKey, patch: Partial<Alarm>) {
     setState(s => ({ ...s, settings: { ...s.settings, alarms: { ...s.settings.alarms, [k]: { ...s.settings.alarms[k], ...patch } } } }));
   },

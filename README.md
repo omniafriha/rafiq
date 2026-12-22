@@ -68,3 +68,7 @@ The AI assistant planned for Phase 4 is called **دليل (Dalil)**.
 
 ## Adhkar countdown
 Each dhikr shows how many times it should be said (chip at the top). The big circle starts at that number and counts down with every tap, with a ring that fills up; at zero it shows ✓ and moves to the next dhikr.
+
+## Notifications
+
+Settings → الإشعارات: daily «ها عملتي إيه النهارده؟» (22:00), Friday Surat Al-Kahf, a weekly memorization reminder (Wednesday by default), and optional morning, evening and sleep adhkar and Quran wird. Each has its own time. They are sent by the small worker in `push/` (see `push/README.md`). Tapping a notification opens the matching screen.

@@ -1,3 +1,4 @@
 node_modules
 dist
 *.log
+push/wrangler.generated.toml

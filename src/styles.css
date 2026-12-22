@@ -448,3 +448,6 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 .mrow .badge { background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 2px 10px; font-weight: 700; font-size: 14px; }
 .mrow input[type=time] { width: 150px; min-height: 38px; }
 .mrow.sub { padding-inline-start: 48px; font-size: 14px; color: var(--muted); }
+.push-row { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.push-row:last-child { border-bottom: 0; }
+.push-row select { width: auto; flex: 1; }

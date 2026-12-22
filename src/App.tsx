@@ -17,6 +17,8 @@ import { useToday } from './hooks';
 import { CelebrationLayer } from './components/Celebrate';
 import { useCelebrations } from './celebrations';
 import { GoalPicker, StartPicker, InstallHelp, LocationPicker, Settings, ThemePicker } from './screens/Settings';
+import { usePushRefresh } from './components/Notifications';
+import { SURAHS } from './lib/quran';
 
 const TABS = [
   { key: 'home', label: 'الرئيسية', icon: 'home' },
@@ -49,17 +51,26 @@ function useThemeAttrs() {
   }, [theme, m]);
 }
 
+/** Where a link like #review, #kahf or #adhkar-morning (from a notification) should open. */
+function openTarget(t: string): { tab: string; page?: number; section?: string; review?: boolean } {
+  if (t === 'review') return { tab: 'home', review: true };
+  if (t === 'kahf') return { tab: 'quran', page: SURAHS[17].page };
+  if (t.startsWith('adhkar-')) return { tab: 'adhkar', section: t.slice(7) };
+  return { tab: t };
+}
+
 export function App() {
   useThemeAttrs();
   const onboarded = useStore(s => s.onboarded);
   const lastPage = useStore(s => s.lastPage);
   const initial = location.hash.slice(1) || 'home';
-  const [tab, setTab] = useState(() => (initial === 'review' ? 'home' : initial));
-  const [review, setReview] = useState(initial === 'review');
+  const start = openTarget(initial);
+  const [tab, setTab] = useState(start.tab);
+  const [review, setReview] = useState(!!start.review);
   const today = useToday();
   useCelebrations();
-  const [page, setPage] = useState(lastPage);
-  const [adhkarSec, setAdhkarSec] = useState('');
+  const [page, setPage] = useState(start.page ?? lastPage);
+  const [adhkarSec, setAdhkarSec] = useState(start.section ?? '');
   const [learnTab, setLearnTab] = useState<LearnTab>('today');
   const [storyId, setStoryId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
@@ -68,6 +79,20 @@ export function App() {
   useEffect(() => { registerToast(m => { setMsg(m); setTimeout(() => setMsg(x => (x === m ? null : x)), 2200); }); }, []);
   useEffect(() => { if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); }, [tab]);
   useEffect(() => { try { navigator.storage?.persist?.(); } catch { /* ignore */ } }, []);
+  // A tapped notification, while Rafiq is already open: go where it points.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const on = (e: MessageEvent) => {
+      if (e.data?.type !== 'rafiq-open') return;
+      const t = openTarget(String(e.data.target || 'home'));
+      if (t.page) setPage(t.page);
+      setAdhkarSec(t.section ?? '');
+      setTab(t.tab); setReview(!!t.review); window.scrollTo({ top: 0 });
+    };
+    navigator.serviceWorker.addEventListener('message', on);
+    return () => navigator.serviceWorker.removeEventListener('message', on);
+  }, []);
+  usePushRefresh();
 
   if (!onboarded) return <><StorageWarning /><Onboarding /></>;
 

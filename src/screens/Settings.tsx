@@ -10,6 +10,7 @@ import { QURAN_SOURCE, SURAHS } from '../lib/quran';
 import { ADHKAR_SOURCE } from '../data/adhkar';
 import { TAJWEED_SOURCE } from '../lib/tajweed';
 import { AUDIO_SOURCE } from '../lib/hifz';
+import { Notifications } from '../components/Notifications';
 
 export const THEMES: { key: ThemeKey; name: string; sw: string }[] = [
   { key: 'royal', name: 'ملكي', sw: 'linear-gradient(135deg,#06392c,#0f6b52 60%,#d9a93f)' },
@@ -176,18 +177,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </section>
-      <section className="card">
-        <h2 style={{ marginBottom: 10 }}>التنبيهات</h2>
-        <p className="muted small">تنبيهات الصلاة والأذكار محتاجة سيرفر صغير بيبعتها في وقتها حتى لو التطبيق مقفول. ده المرحلة الجاية. اختياراتك هنا بتتحفظ من دلوقتي.</p>
-        <div className="stack" style={{ marginTop: 10 }}>
-          <label className="row between">أذكار الصباح<input type="time" style={{ width: 130 }} value={s.reminders.morning} onChange={e => actions.settings({ reminders: { ...s.reminders, morning: e.target.value } })} /></label>
-          <label className="row between">أذكار النوم<input type="time" style={{ width: 130 }} value={s.reminders.sleep} onChange={e => actions.settings({ reminders: { ...s.reminders, sleep: e.target.value } })} /></label>
-          <label className="row between">مراجعة اليوم («عملت إيه النهارده؟»)<input type="time" style={{ width: 130 }} value={s.reviewTime} onChange={e => actions.settings({ reviewTime: e.target.value || '22:00' })} /></label>
-          <label className="row between">قبل الصلاة بـ (دقيقة)<input type="number" style={{ width: 90 }} value={s.reminders.beforePrayerMin} onChange={e => actions.settings({ reminders: { ...s.reminders, beforePrayerMin: +e.target.value || 0 } })} /></label>
-          <p className="muted small">أذكار المساء: بعد المغرب. وتذكير متابعة لأذكار الصباح قبل العصر بساعة.</p>
-          <p className="muted small">مراجعة اليوم: لحد ما التنبيهات تشتغل، أول ما تفتحي التطبيق بعد الميعاد ده هتلاقي كارت «عملتي إيه النهارده؟» في الرئيسية.</p>
-        </div>
-      </section>
+      <Notifications />
       <InstallHelp />
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>المصادر</h2>
