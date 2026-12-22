@@ -14,7 +14,14 @@ function mergeTahleel(sections: DhikrSection[]): DhikrSection[] {
   });
 }
 
-export const ADHKAR: DhikrSection[] = mergeTahleel(raw as DhikrSection[]);
+/** Morning and evening: the long ones (100 times) go last, after the short ones. Same order otherwise. */
+function longLast(sections: DhikrSection[]): DhikrSection[] {
+  return sections.map(s => (s.key === 'morning' || s.key === 'evening')
+    ? { ...s, items: [...s.items.filter(i => i.count < 100), ...s.items.filter(i => i.count >= 100)] }
+    : s);
+}
+
+export const ADHKAR: DhikrSection[] = longLast(mergeTahleel(raw as DhikrSection[]));
 export const section = (key: string) => ADHKAR.find(s => s.key === key)!;
 
 export const ADHKAR_SOURCE = {

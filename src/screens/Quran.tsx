@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/ui';
 import { toast, useReading } from '../hooks';
@@ -23,7 +23,6 @@ export function Quran({ page, setPage, openStory, openHifz, backToWird }: { page
   const reading = useStore(s => s.reading);
   const r = useReading();
   const today = dayKey();
-  const touch = useRef<number | null>(null);
   const tj = useTajweed();
   const tjOn = useStore(s => s.settings.tajweed);
   const [legend, setLegend] = useState(false);
@@ -43,11 +42,8 @@ export function Quran({ page, setPage, openStory, openHifz, backToWird }: { page
   if (err) return <div className="card empty">ماقدرناش نحمّل المصحف. اتأكدي من النت مرة واحدة، وبعد كده هيشتغل من غير نت.<br /><button className="btn primary" style={{ marginTop: 12 }} onClick={() => { setErr(false); loadQuran().then(setData).catch(() => setErr(true)); }}>جرّبي تاني</button></div>;
 
   return (
-    <div onTouchStart={e => (touch.current = e.touches[0].clientX)} onTouchEnd={e => {
-      if (touch.current === null) return;
-      const dx = e.changedTouches[0].clientX - touch.current; touch.current = null;
-      if (dx > 70) go(page + 1); else if (dx < -70) go(page - 1);
-    }}>
+    // No swipe-to-turn: on a phone a slightly diagonal scroll was read as a swipe and turned the page mid-reading.
+    <div>
       <div className="reader-bar">
         <div className="row between">
           <button className="icon-btn" onClick={() => setIndex(true)} aria-label="الفهرس"><Icon name="list" /></button>
@@ -111,15 +107,15 @@ export function Quran({ page, setPage, openStory, openHifz, backToWird }: { page
             <button className="btn" onClick={() => { actions.unreadPage(page); toast('اتشال تسجيل الصفحة'); }}>إلغاء التسجيل</button>
           </div>
         ) : (
-          <button className="btn primary block" onClick={() => { actions.readPage(page); toast('اتسجلت الصفحة ✓'); if (page < TOTAL_PAGES) go(page + 1); }}>
-            <Icon name="check" />قريت الصفحة دي، وعلى اللي بعدها
+          <button className="btn primary block" onClick={() => { actions.readPage(page); toast('اتسجلت الصفحة ✓'); }}>
+            <Icon name="check" />أتممت قراءة الصفحة
           </button>
         )}
         <div className="row">
           <button className="btn grow" onClick={() => go(page - 1)} disabled={page === 1}><Icon name="prev" />السابقة</button>
           <button className="btn grow" onClick={() => go(page + 1)} disabled={page === TOTAL_PAGES}>التالية<Icon name="next" /></button>
         </div>
-        <p className="muted small center">تقدري تسحبي الصفحة يمين وشمال. اضغطي على أي آية عشان تحفظيها أو تكتبي ملاحظة.</p>
+        <p className="muted small center">الصفحة مش هتتقلب لوحدها. اضغطي على أي آية عشان تحفظيها أو تكتبي ملاحظة.</p>
       </div>
 
       <Sheet open={legend} onClose={() => setLegend(false)} title="ألوان التجويد"><TajweedLegend /></Sheet>
