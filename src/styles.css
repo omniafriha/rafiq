@@ -451,3 +451,6 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 .push-row { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .push-row:last-child { border-bottom: 0; }
 .push-row select { width: auto; flex: 1; }
+/* small buttons inside a list row (downloads list) keep their own shape */
+.list .li button.chip { border: 1px solid var(--line); padding: 6px 14px; min-height: 40px; background: var(--card); }
+.list .li button.chip.warn { background: var(--red); border-color: var(--red); color: #fff; }

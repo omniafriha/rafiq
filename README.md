@@ -43,7 +43,7 @@ A personal Islamic worship companion: an installable, Arabic-first (RTL) Progres
 | Prayer times | `adhan` (batoulapps) astronomical calculation |
 | Tajweed colours | Tanzil Uthmani text (tanzil.net) with GlobalQuran tajweed marks, via npm `@kmaslesa/tajweed` (U+0672 written back as U+0670 so fonts draw it) |
 | Memorization units | rub' al-hizb starts from `quran-meta` HizbQuarterList |
-| Recitation audio | EveryAyah.com per-ayah MP3 files (needs internet while listening) |
+| Recitation audio | EveryAyah.com per-ayah MP3 files (streamed, or downloaded by the user to her own phone; no files are kept in this repo) |
 
 Hadith authenticity grading is not shown yet (it is in the book's footnotes); the app says so instead of guessing.
 
@@ -72,3 +72,13 @@ Each dhikr shows how many times it should be said (chip at the top). The big cir
 ## Notifications
 
 Settings → الإشعارات: daily «ها عملتي إيه النهارده؟» (22:00), Friday Surat Al-Kahf, a weekly memorization reminder (Wednesday by default), and optional morning, evening and sleep adhkar and Quran wird. Each has its own time. They are sent by the small worker in `push/` (see `push/README.md`). Tapping a notification opens the matching screen.
+
+## Offline recitation (اسمعي من غير نت)
+
+In «الحفظ» she can download the current rub', the whole surah, or any other surah, in the chosen reciter's voice, and play it with no internet. `src/lib/audio.ts` does the work and `src/components/OfflineAudio.tsx` is the card and the downloads list.
+
+- One MP3 per ayah in Cache Storage (`rafiq-audio-v1`), so a rub' and its surah share files and a stopped download continues where it was. The app's own data (`rafiq.v1`) is never touched.
+- Downloads stop when the phone suspends the app; they continue by themselves when the internet or the app comes back, or with «كمّلي» after a full close.
+- Sizes shown before a download are estimates (letters in the ayat × bytes per letter); after 20 files they are based on her own downloads. Sizes of saved files are exact.
+- iPhone: the home-screen app and Safari have separate storage, so download from the home-screen app. Removing the app from the home screen removes the downloads.
+- Source: EveryAyah.com publishes no licence text. Recitations belong to their reciters, so files go straight from the source to the phone, for personal listening, and are not re-hosted. Ask for permission before making Rafiq a public or paid product.

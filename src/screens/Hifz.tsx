@@ -10,12 +10,15 @@ import { actions, useStore } from '../store';
 import { arNum, dayKey } from '../lib/date';
 import { ayahNumber, loadQuran, SURAHS, Verse } from '../lib/quran';
 import { audioUrl, AUDIO_SOURCE, ayatOf, currentQuarter, memorized, planWeek, Quarter, RECITERS, ReciterKey, unitKey, unitsOf } from '../lib/hifz';
+import { playable, silence } from '../lib/audio';
+import { OfflineAudio } from '../components/OfflineAudio';
 
 type Ayah = [number, number];
 
 /** Tarteel-style player: plays a range of ayat, repeating each ayah and the whole range. */
 function useRecitation(reciter: ReciterKey) {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const loaded = useRef(''); // the ayah file now inside the audio element (saved copy or online)
   const [list, setList] = useState<Ayah[]>([]);
   const [i, setI] = useState(0);
   const [rep, setRep] = useState(0);
@@ -41,11 +44,19 @@ function useRecitation(reciter: ReciterKey) {
     if (!a || !list.length || !playing) return;
     const [s, n] = list[i];
     const url = audioUrl(reciter, s, n);
-    if (a.src !== url) a.src = url;
-    a.playbackRate = rate;
+    let live = true;
+    const go = (src: string) => {
+      if (!live) return;
+      if (loaded.current !== url) { a.src = src; loaded.current = url; }
+      a.playbackRate = rate;
+      a.play().catch(e => { if (live && e?.name !== 'AbortError') { loaded.current = ''; setErr(true); setPlaying(false); } });
+    };
     setErr(false);
-    a.play().catch(() => { setErr(true); setPlaying(false); });
+    const src = loaded.current === url ? '' : playable(url);
+    if (typeof src === 'string') go(src); else src.then(go);
+    if (i + 1 < list.length) playable(audioUrl(reciter, ...list[i + 1])); // have the next saved ayah ready, so there is no gap
     const end = () => {
+      if (loaded.current !== url) return; // the silent start, not the ayah
       if (rep + 1 < times) { setRep(rep + 1); a.currentTime = 0; a.play().catch(() => setPlaying(false)); return; }
       setRep(0);
       if (i + 1 < list.length) { setI(i + 1); return; }
@@ -53,10 +64,10 @@ function useRecitation(reciter: ReciterKey) {
       setPlaying(false); setI(0); setRound(0);
       toast('خلصت التلاوة. بارك الله فيكي');
     };
-    const fail = () => { setErr(true); setPlaying(false); };
+    const fail = () => { if (loaded.current !== url) return; loaded.current = ''; setErr(true); setPlaying(false); };
     a.addEventListener('ended', end);
     a.addEventListener('error', fail);
-    return () => { a.removeEventListener('ended', end); a.removeEventListener('error', fail); };
+    return () => { live = false; a.removeEventListener('ended', end); a.removeEventListener('error', fail); };
   }, [list, i, rep, round, times, rounds, playing, reciter]);
 
   useEffect(() => { if (!playing) audio.current?.pause(); }, [playing]);
@@ -64,7 +75,12 @@ function useRecitation(reciter: ReciterKey) {
   return {
     list, i, playing, label, err, times, setTimes, rounds, setRounds, rate, setRate, round,
     current: list.length ? list[i] : null,
-    start(l: Ayah[], name: string, from = 0) { setList(l); setI(from); setRep(0); setRound(0); setLabel(name); setPlaying(true); },
+    start(l: Ayah[], name: string, from = 0) {
+      const a = audio.current;
+      const url = audioUrl(reciter, ...l[from]);
+      if (a && loaded.current !== url && typeof playable(url) !== 'string') { loaded.current = ''; a.src = silence(); a.play().catch(() => undefined); }
+      setList(l); setI(from); setRep(0); setRound(0); setLabel(name); setPlaying(true);
+    },
     toggle() { setPlaying(p => !p); },
     stop() { setPlaying(false); setList([]); setI(0); setRep(0); setRound(0); },
     skip(d: number) { setRep(0); setI(x => Math.min(list.length - 1, Math.max(0, x + d))); },
@@ -239,6 +255,8 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
           : <button className="btn soft block" style={{ marginTop: 12 }} onClick={() => actions.hifzDone(unitKey(unit), false)}>شيلي علامة «محفوظ»</button>}
       </section>
 
+      <OfflineAudio reciter={reciter} unit={unit} unitName={unitName(unit)} single={single} data={data} />
+
       <section className="card">
         <div className="card-h"><h2><span className="ic c2"><Icon name="headphones" /></span>اسمعي كل اللي حفظتيه</h2></div>
         {mem.length ? (
@@ -275,7 +293,7 @@ export function Hifz({ openPage, back }: { openPage: (p: number) => void; back: 
         <div className="player" role="region" aria-label="مشغل التلاوة">
           <div className="grow">
             <b>{player.label}</b>
-            <div className="small muted">{player.err ? 'مش قادرة أشغّل الصوت. اتأكدي من النت.' : player.current ? `${SURAHS[player.current[0] - 1].name} · آية ${arNum(player.current[1])}${player.rounds !== 1 ? ` · مرة ${arNum(player.round + 1)}` : ''}` : ''}</div>
+            <div className="small muted">{player.err ? 'الآية دي مش متحمّلة على الموبايل، ومحتاجة نت.' : player.current ? `${SURAHS[player.current[0] - 1].name} · آية ${arNum(player.current[1])}${player.rounds !== 1 ? ` · مرة ${arNum(player.round + 1)}` : ''}` : ''}</div>
           </div>
           <button className="icon-btn" onClick={() => player.skip(-1)} aria-label="الآية اللي فاتت"><Icon name="prev" /></button>
           <button className="icon-btn play" onClick={player.toggle} aria-label={player.playing ? 'إيقاف مؤقت' : 'تشغيل'}><Icon name={player.playing ? 'pause' : 'play'} /></button>
