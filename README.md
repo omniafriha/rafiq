@@ -32,6 +32,10 @@ A personal Islamic worship companion: an installable, Arabic-first (RTL) Progres
 - **استمراريتي** (first card on the home screen, also at the top of «رحلتي»): days in a row and the longest run for the four daily basics. A day counts when the whole morning / evening adhkar section is finished, at least one Quran page is read, or all five prayers are recorded. A run only breaks after a whole day passes without it. One kind line names what is left today, or the run that would break. Logic in `src/lib/habits.ts` (tests in `tests/habits.test.ts`).
 - **الحفظ** has its own tab, so memorization (e.g. Al-Baqarah) is kept apart from «ورد اليوم», the daily khatma wird.
 
+## الشرح البسيط (simple explanation)
+
+Tapping an ayah shows the documented tafsir, then a short Egyptian Arabic reflection: what the ayah says, a real-life situation, and one small step for today. It is written for the app, is labelled as not tafsir and not a fatwa, and names the tafsirs it relies on. Texts are in `public/data/simple/{surah}.json` (offline); a new surah also needs its number in `SIMPLE_SURAHS` in `src/lib/tafsir.ts`. Quoted words between ﴿ ﴾ must be copied exactly from the mushaf text (a test checks this). Done so far: Al-Baqarah 1-25.
+
 ## Content sources
 
 | Content | Source |

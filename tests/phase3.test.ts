@@ -34,3 +34,23 @@ describe('bundled tafsir', () => {
     }
   });
 });
+
+describe('simple explanation', () => {
+  const verses = new Map<string, string>();
+  for (const page of JSON.parse(fs.readFileSync('public/data/quran-pages.json', 'utf8'))) for (const v of page) verses.set(v[0] + ':' + v[1], v[2]);
+  const d = JSON.parse(fs.readFileSync('public/data/simple/2.json', 'utf8'));
+
+  it('covers the first rub\u2019 of Al-Baqarah with every part filled and a source named', () => {
+    expect(Object.keys(d.ayat).map(Number)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+    for (const x of Object.values<any>(d.ayat)) {
+      for (const k of ['title', 'meaning', 'life', 'step']) expect(x[k].length).toBeGreaterThan(5);
+      expect(x.from.length).toBeGreaterThan(0);
+      for (const k of x.from) expect(['muyassar', 'mukhtasar', 'saadi', 'ibnkathir']).toContain(k);
+    }
+  });
+
+  it('quotes only words that are really in that ayah, exactly as in the mushaf', () => {
+    for (const [a, x] of Object.entries<any>(d.ayat))
+      for (const m of [x.title, x.meaning, x.life, x.step].join(' ').matchAll(/﴿([^﴾]*)﴾/g)) expect(verses.get('2:' + a)).toContain(m[1]);
+  });
+});
