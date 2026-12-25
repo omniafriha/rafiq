@@ -47,6 +47,26 @@ export async function getSurahIntro(s: number): Promise<string> {
   return (await localSurah('muyassar', s)).intro;
 }
 
+/**
+ * الشرح البسيط: a friend-like Egyptian Arabic reflection per ayah, written for the app on top of the scholarly tafsir.
+ * It is not tafsir and says so on screen; `from` names the tafsirs each one relies on.
+ * Files live in public/data/simple/{surah}.json (precached, so they work offline) and grow surah by surah.
+ */
+export interface SimpleExplain { title: string; meaning: string; life: string; step: string; from: TafsirKey[]; about?: string }
+const SIMPLE_SURAHS = [2];
+const simpleCache = new Map<number, Promise<{ ayat: Record<string, SimpleExplain> }>>();
+
+export async function getSimple(s: number, a: number): Promise<SimpleExplain | null> {
+  if (!SIMPLE_SURAHS.includes(s)) return null;
+  if (!simpleCache.has(s)) {
+    const p = fetch(new URL(`data/simple/${s}.json`, document.baseURI).toString())
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+    p.catch(() => simpleCache.delete(s));
+    simpleCache.set(s, p);
+  }
+  return (await simpleCache.get(s)!).ayat[a] ?? null;
+}
+
 /** Gentle questions to help personal reflection. Written by the app, not tafsir. */
 export const REFLECTION_PROMPTS = [
   'إيه الكلمة أو الجملة اللي وقفتي عندها في الآية دي؟',

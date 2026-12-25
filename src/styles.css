@@ -451,3 +451,15 @@ h1 { font-size: 30px; font-weight: 800; background: linear-gradient(90deg, var(-
 .push-row { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .push-row:last-child { border-bottom: 0; }
 .push-row select { width: auto; flex: 1; }
+
+/* الشرح البسيط */
+.simple { scroll-margin-top: 12px; border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 13%, var(--card)), var(--card) 180px); }
+.simple p { line-height: 1.95; }
+.simple h3 { font-size: 21px; line-height: 1.6; }
+.simple h4 { margin: 14px 0 2px; font-size: 15px; color: var(--accent); }
+.simple-tag { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--accent); }
+.simple-tag svg { width: 17px; height: 17px; }
+.simple-about { margin-top: 8px; padding-inline-start: 10px; border-inline-start: 3px solid var(--gold); color: var(--muted); }
+.simple-step { margin: 16px 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--bg2); }
+.simple-step b { color: var(--accent); }
+.q-inline { font-family: var(--quran); font-size: 1.18em; }

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, Ref, useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/ui';
 import { toast, useReading } from '../hooks';
@@ -6,7 +6,7 @@ import { actions, useStore } from '../store';
 import { arNum, dayKey } from '../lib/date';
 import { ShareSheet } from '../components/ShareSheet';
 import { ShareContent } from '../lib/shareImage';
-import { getSurahIntro, getTafsir, GHARIB, qulLink, quranComLink, REFLECTION_PROMPTS, TafsirKey, TAFSIRS, TAFSIR_NOTE } from '../lib/tafsir';
+import { getSimple, getSurahIntro, getTafsir, SimpleExplain, GHARIB, qulLink, quranComLink, REFLECTION_PROMPTS, TafsirKey, TAFSIRS, TAFSIR_NOTE } from '../lib/tafsir';
 import { PROPHETS } from '../data/prophets';
 import { finishWird, useWird } from './Wird';
 import { TajweedLegend, TajweedText, useTajweed } from '../components/Tajweed';
@@ -167,7 +167,14 @@ export function TafsirPanel({ s, a, onMuyassar }: { s: number; a: number; onMuya
   const [words, setWords] = useState('');
   const [intro, setIntro] = useState('');
   const [err, setErr] = useState(false);
+  const [simple, setSimple] = useState<SimpleExplain | null>(null);
+  const simpleRef = useRef<HTMLElement>(null);
   const t = TAFSIRS.find(x => x.key === key)!;
+  useEffect(() => {
+    let alive = true; setSimple(null);
+    getSimple(s, a).then(x => { if (alive) setSimple(x); }).catch(() => {});
+    return () => { alive = false; };
+  }, [s, a]);
   useEffect(() => {
     let alive = true; setText(null); setErr(false);
     getTafsir(t, s, a).then(x => { if (alive) { setText(x); if (key === 'muyassar') onMuyassar?.(x); } }).catch(() => alive && setErr(true));
@@ -178,6 +185,12 @@ export function TafsirPanel({ s, a, onMuyassar }: { s: number; a: number; onMuya
     if (a === 1) getSurahIntro(s).then(setIntro).catch(() => setIntro('')); else setIntro('');
   }, [s, a]);
   return (
+    <>
+    {simple && (
+      <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => simpleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <Icon name="sparkle" />الشرح البسيط: {simple.title}
+      </button>
+    )}
     <section className="card" style={{ marginTop: 12 }}>
       <h3 style={{ marginBottom: 8 }}>التفسير</h3>
       <div className="seg" style={{ marginBottom: 10 }}>
@@ -203,6 +216,30 @@ export function TafsirPanel({ s, a, onMuyassar }: { s: number; a: number; onMuya
           <p className="src">مرفق مع نسخة التفسير الميسر في مكتبة QUL.</p>
         </details>
       )}
+    </section>
+    {simple && <SimplePanel x={simple} ref_={simpleRef} />}
+    </>
+  );
+}
+
+/** Text with ﴿quoted words﴾ drawn in the mushaf font. */
+function WithQuotes({ text }: { text: string }) {
+  return <>{text.split(/(﴿[^﴾]*﴾)/).map((p, i) => p.startsWith('﴿') ? <span key={i} className="q-inline">{p}</span> : p)}</>;
+}
+
+function SimplePanel({ x, ref_ }: { x: SimpleExplain; ref_: Ref<HTMLElement> }) {
+  const books = x.from.map(k => TAFSIRS.find(t => t.key === k)!.title).join('، ');
+  return (
+    <section className="card simple" ref={ref_}>
+      <p className="simple-tag"><Icon name="sparkle" />الشرح البسيط</p>
+      <h3><WithQuotes text={x.title} /></h3>
+      {x.about && <p className="simple-about small">{x.about}</p>}
+      <h4>الآية بتقول إيه؟</h4>
+      <p><WithQuotes text={x.meaning} /></p>
+      <h4>طب ده في يومي إزاي؟</h4>
+      <p><WithQuotes text={x.life} /></p>
+      <div className="simple-step"><b>خطوة النهارده</b><p><WithQuotes text={x.step} /></p></div>
+      <p className="src">ده تبسيط وخواطر من رفيق للتطبيق في حياتك، مش تفسير ولا فتوى. معنى الآية هنا معتمد على: {books}. النصوص الكاملة في كارت التفسير فوق.</p>
     </section>
   );
 }
