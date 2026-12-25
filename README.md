@@ -70,6 +70,9 @@ node scripts/prep-quran.mjs && node scripts/prep-adhkar.mjs   # rebuild content 
 
 The AI assistant planned for Phase 4 is called **دليل (Dalil)**.
 
+## Evening adhkar wording
+The evening section shows only the evening wording, written out in full (`EVENING_TEXT` in `src/data/adhkar.ts`), and leaves out the two adhkar the book marks «إذا أصبح». `tests/adhkar.test.ts` checks the words against the evening list in `scripts/src-azkar-osamayy.json`.
+
 ## Adhkar countdown
 Each dhikr shows how many times it should be said (chip at the top). The big circle starts at that number and counts down with every tap, with a ring that fills up; at zero it shows ✓ and moves to the next dhikr.
 

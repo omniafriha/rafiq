@@ -21,7 +21,36 @@ function longLast(sections: DhikrSection[]): DhikrSection[] {
     : s);
 }
 
-export const ADHKAR: DhikrSection[] = longLast(mergeTahleel(raw as DhikrSection[]));
+/**
+ * Hisn al-Muslim has one chapter for morning and evening: it prints the morning wording and gives the evening one in brackets
+ * ("وإذا أمسى قال…"). These are the same adhkar written out in full in their evening wording, so the evening section reads straight through.
+ * The words follow those brackets and match the evening list in scripts/src-azkar-osamayy.json (tests/adhkar.test.ts checks every word).
+ */
+const EVENING_TEXT: Record<string, string> = {
+  'evening-3': '((أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ)).',
+  'evening-4': '((اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ)).',
+  'evening-6': '((اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتِكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ)) (أربعَ مَرَّاتٍ).',
+  'evening-7': '((اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ)).',
+  'evening-15': '((أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذِهِ اللَّيْلَةِ: فَتْحَهَا، وَنَصْرَهَا، وَنُورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا)).',
+  'evening-16': '((أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ)).',
+};
+/** Abu Dawud 5073: said in the evening, it is the thanks of the night. */
+const EVENING_VIRTUE: Record<string, string> = { 'evening-7': 'من قالها حين يمسي فقد أدى شكر ليلته.' };
+/** Marked "إذا أصبح" (morning only) in the book, so they stay in the morning section only. */
+export const MORNING_ONLY = ['evening-20', 'evening-21'];
+/** Ids stay the same, so progress saved on the phone still counts. A favourite of a morning-only dhikr points to its morning copy. */
+export const keepFavourites = (favs: string[]): string[] =>
+  [...new Set(favs.map(id => (MORNING_ONLY.includes(id) ? id.replace('evening', 'morning') : id)))];
+
+function eveningWording(sections: DhikrSection[]): DhikrSection[] {
+  return sections.map(s => s.key !== 'evening' ? s : {
+    ...s,
+    items: s.items.filter(i => !MORNING_ONLY.includes(i.id))
+      .map(i => ({ ...i, text: EVENING_TEXT[i.id] ?? i.text, virtue: EVENING_VIRTUE[i.id] ?? i.virtue })),
+  });
+}
+
+export const ADHKAR: DhikrSection[] = longLast(eveningWording(mergeTahleel(raw as DhikrSection[])));
 export const section = (key: string) => ADHKAR.find(s => s.key === key)!;
 
 export const ADHKAR_SOURCE = {

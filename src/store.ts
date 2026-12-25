@@ -3,6 +3,7 @@ import { DayKey, dayKey } from './lib/date';
 import { GoalChange, ReadingEntry } from './lib/reading';
 import { PrayerKey, PrayerSettings } from './lib/prayer';
 import { HifzState, ReciterKey } from './lib/hifz';
+import { keepFavourites } from './data/adhkar';
 
 /*
  * Local-first storage. Everything lives on this phone (localStorage) until a Supabase account is connected.
@@ -138,6 +139,7 @@ function load(): State {
     const merged = { ...d, ...s, settings: { ...d.settings, ...s.settings, dashboard: { ...d.settings.dashboard, ...(s.settings?.dashboard ?? {}) }, reminders: { ...d.settings.reminders, ...(s.settings?.reminders ?? {}) }, alarms: { ...d.settings.alarms, ...(s.settings?.alarms ?? {}) }, bells: { ...d.settings.bells, ...(s.settings?.bells ?? {}) }, push: { ...d.settings.push, ...(s.settings?.push ?? {}), items: { ...d.settings.push.items, ...(s.settings?.push?.items ?? {}) } } } };
     // Older saves had no khatma: start it where the reader stopped.
     if (!s.khatma) merged.khatma = { ...d.khatma, pos: s.lastPage ?? 1, from: s.lastPage ?? 1 };
+    merged.favorites = keepFavourites(merged.favorites);
     const order = merged.settings.dashboard.order;
     d.settings.dashboard.order.forEach((c, i) => { if (!order.includes(c)) order.splice(Math.min(i, order.length), 0, c); });
     return merged;
@@ -321,7 +323,8 @@ export function importJSON(text: string): boolean {
     const parsed = JSON.parse(text);
     const data = parsed?.data ?? parsed;
     if (data?.version !== 1) return false;
-    replaceState({ ...defaultState(), ...data });
+    const next = { ...defaultState(), ...data };
+    replaceState({ ...next, favorites: keepFavourites(next.favorites) });
     return true;
   } catch { return false; }
 }
