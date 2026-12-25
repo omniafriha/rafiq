@@ -73,4 +73,4 @@ export function audioUrl(reciter: ReciterKey, s: number, a: number): string {
   const p = (n: number, w: number) => String(n).padStart(w, '0');
   return `https://everyayah.com/data/${reciter}/${p(s, 3)}${p(a, 3)}.mp3`;
 }
-export const AUDIO_SOURCE = 'التلاوات من موقع EveryAyah.com (ملفات لكل آية). محتاجة نت وقت السماع.';
+export const AUDIO_SOURCE = 'التلاوات من موقع EveryAyah.com (ملفات لكل آية). بتشتغل بالنت، أو من غير نت لو حمّلتيها على الموبايل من صفحة الحفظ.';
