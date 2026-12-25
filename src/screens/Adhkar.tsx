@@ -178,7 +178,6 @@ function Reader({ title, list, back }: { title: string; list: Entry[]; back: () 
           <span className="chip times-chip">{timesLabel(target)}</span>
         </div>
         <p className="dtext">{d.text}</p>
-        {s.key === 'evening' && /أَصْبَحْ/.test(d.text) && <p className="small muted">في المساء قولي الصيغة اللي بين القوسين [ وإذا أمسى قال… ].</p>}
         {d.virtue && <p className="virtue">{d.virtue}</p>}
         {d.options && (
           <div className="row" style={{ gap: 8, marginTop: 10 }} onClick={stop}>
