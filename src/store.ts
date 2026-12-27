@@ -3,7 +3,7 @@ import { DayKey, dayKey } from './lib/date';
 import { GoalChange, ReadingEntry } from './lib/reading';
 import { PrayerKey, PrayerSettings } from './lib/prayer';
 import { HifzState, ReciterKey } from './lib/hifz';
-import { keepFavourites } from './data/adhkar';
+import { keepFavourites, keepProgress } from './data/adhkar';
 
 /*
  * Local-first storage. Everything lives on this phone (localStorage) until a Supabase account is connected.
@@ -140,6 +140,7 @@ function load(): State {
     // Older saves had no khatma: start it where the reader stopped.
     if (!s.khatma) merged.khatma = { ...d.khatma, pos: s.lastPage ?? 1, from: s.lastPage ?? 1 };
     merged.favorites = keepFavourites(merged.favorites);
+    merged.adhkar = keepProgress(merged.adhkar);
     const order = merged.settings.dashboard.order;
     d.settings.dashboard.order.forEach((c, i) => { if (!order.includes(c)) order.splice(Math.min(i, order.length), 0, c); });
     return merged;
@@ -324,7 +325,7 @@ export function importJSON(text: string): boolean {
     const data = parsed?.data ?? parsed;
     if (data?.version !== 1) return false;
     const next = { ...defaultState(), ...data };
-    replaceState({ ...next, favorites: keepFavourites(next.favorites) });
+    replaceState({ ...next, favorites: keepFavourites(next.favorites), adhkar: keepProgress(next.adhkar) });
     return true;
   } catch { return false; }
 }

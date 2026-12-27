@@ -40,9 +40,35 @@ const EVENING_VIRTUE: Record<string, string> = { 'evening-7': 'من قالها �
 export const MORNING_ONLY = ['evening-20', 'evening-21'];
 /** Marked "إذا أمسى" (evening only) in the book, so it stays in the evening section only. */
 export const EVENING_ONLY = ['morning-23'];
-/** Ids stay the same, so progress saved on the phone still counts. A favourite of a dhikr that left one section points to its copy in the other. */
+/** The book prints these three surahs as one dhikr (3 times). Each gets its own page and counter in the morning and evening. */
+const SURAHS_TOGETHER = ['morning-2', 'evening-2'];
+const SURAH_PARTS = [['ikhlas', 'سورة الإخلاص'], ['falaq', 'سورة الفلق'], ['nas', 'سورة الناس']];
+const partIds = (id: string) => SURAH_PARTS.map(([k]) => `${id}-${k}`);
+
+function splitSurahs(sections: DhikrSection[]): DhikrSection[] {
+  return sections.map(s => ({
+    ...s,
+    items: s.items.flatMap(i => {
+      if (!SURAHS_TOGETHER.includes(i.id)) return [i];
+      const texts = i.text.match(/بسم الله الرحمن الرحيم ﴿[^﴾]*﴾/g) ?? [];
+      const times = i.text.slice(i.text.lastIndexOf('﴾') + 1); // "(three times)."
+      return partIds(i.id).map((id, n) => ({ ...i, id, text: texts[n] + times, ref: SURAH_PARTS[n][1] }));
+    }),
+  }));
+}
+
+/** Days saved before the split counted the three surahs together: give each surah that same count, so finished days stay finished. */
+export function keepProgress(adhkar: Record<string, Record<string, number>>): Record<string, Record<string, number>> {
+  return Object.fromEntries(Object.entries(adhkar).map(([day, rec]) => {
+    const next = { ...rec };
+    for (const id of SURAHS_TOGETHER) if (id in rec) for (const p of partIds(id)) next[p] ??= rec[id];
+    return [day, next];
+  }));
+}
+
+/** Other ids stay the same, so progress saved on the phone still counts. A favourite of a dhikr that left one section points to its copy in the other. */
 export const keepFavourites = (favs: string[]): string[] =>
-  [...new Set(favs.map(id => (MORNING_ONLY.includes(id) ? id.replace('evening', 'morning') : EVENING_ONLY.includes(id) ? id.replace('morning', 'evening') : id)))];
+  [...new Set(favs.flatMap(id => (SURAHS_TOGETHER.includes(id) ? partIds(id) : MORNING_ONLY.includes(id) ? id.replace('evening', 'morning') : EVENING_ONLY.includes(id) ? id.replace('morning', 'evening') : id)))];
 
 function eveningWording(sections: DhikrSection[]): DhikrSection[] {
   return sections.map(s => s.key !== 'evening' ? s : {
@@ -61,7 +87,7 @@ function morningWording(sections: DhikrSection[]): DhikrSection[] {
   });
 }
 
-export const ADHKAR: DhikrSection[] = longLast(morningWording(eveningWording(mergeTahleel(raw as DhikrSection[]))));
+export const ADHKAR: DhikrSection[] = longLast(splitSurahs(morningWording(eveningWording(mergeTahleel(raw as DhikrSection[])))));
 export const section = (key: string) => ADHKAR.find(s => s.key === key)!;
 
 export const ADHKAR_SOURCE = {
