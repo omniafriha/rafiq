@@ -10,7 +10,7 @@ const source: string[] = JSON.parse(fs.readFileSync(new URL('../scripts/src-azka
   .filter((r: string[]) => r[0] === 'أذكار المساء').map((r: string[]) => letters(r[1]));
 const evening = section('evening'), morning = section('morning');
 
-describe('evening adhkar', () => {
+describe('morning and evening adhkar', () => {
   it('has no morning wording, no brackets and no morning-only dhikr', () => {
     for (const i of evening.items) {
       expect(i.text, i.id).not.toMatch(/\[|إذا أمسى قال|إذا أصبح/);
@@ -26,14 +26,26 @@ describe('evening adhkar', () => {
       expect(source, `evening-${id}`).toContain(text);
     }
   });
-  it('leaves the morning section as it was', () => {
-    expect(morning.items.length).toBe(23);
+  it('the morning section has the book text without the evening brackets', () => {
+    expect(morning.items.map(i => i.id)).not.toContain('morning-23');
+    expect(evening.items.map(i => i.id)).toContain('evening-23');
+    expect(morning.items.length).toBe(22);
     const src = (raw as any[]).find(s => s.key === 'morning').items;
-    for (const i of morning.items) expect(i.text).toBe(src.find((r: any) => r.id === i.id).text);
+    let cut = 0;
+    for (const i of morning.items) {
+      const book: string = src.find((r: any) => r.id === i.id).text;
+      expect(i.text, i.id).not.toMatch(/\[|\]|إذا أمسى/);
+      expect(book.startsWith(i.text), i.id).toBe(true);
+      if (book !== i.text) { cut++; expect(book.slice(i.text.length).trim(), i.id).toMatch(/^\[\s*وإذا أمسى قال.*\]$/); }
+    }
+    expect(cut).toBe(6);
   });
   it('keeps saved progress, the 10 or 100 card and favourites', () => {
     const old = Object.fromEntries((raw as any[]).find(s => s.key === 'evening').items.map((i: any) => [i.id, i.count]));
     expect(adhkarDone(old, evening.items)).toBe(evening.items.length);
+    const oldMorning = Object.fromEntries((raw as any[]).find(s => s.key === 'morning').items.map((i: any) => [i.id, i.count]));
+    expect(adhkarDone(oldMorning, morning.items)).toBe(morning.items.length);
+    expect(keepFavourites(['morning-23'])).toEqual(['evening-23']);
     expect(evening.items.find(i => i.id === 'evening-18')!.options).toEqual([10, 100]);
     expect(keepFavourites(['evening-20', 'evening-3', 'morning-20'])).toEqual(['morning-20', 'evening-3']);
   });

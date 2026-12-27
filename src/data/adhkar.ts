@@ -38,9 +38,11 @@ const EVENING_TEXT: Record<string, string> = {
 const EVENING_VIRTUE: Record<string, string> = { 'evening-7': 'من قالها حين يمسي فقد أدى شكر ليلته.' };
 /** Marked "إذا أصبح" (morning only) in the book, so they stay in the morning section only. */
 export const MORNING_ONLY = ['evening-20', 'evening-21'];
-/** Ids stay the same, so progress saved on the phone still counts. A favourite of a morning-only dhikr points to its morning copy. */
+/** Marked "إذا أمسى" (evening only) in the book, so it stays in the evening section only. */
+export const EVENING_ONLY = ['morning-23'];
+/** Ids stay the same, so progress saved on the phone still counts. A favourite of a dhikr that left one section points to its copy in the other. */
 export const keepFavourites = (favs: string[]): string[] =>
-  [...new Set(favs.map(id => (MORNING_ONLY.includes(id) ? id.replace('evening', 'morning') : id)))];
+  [...new Set(favs.map(id => (MORNING_ONLY.includes(id) ? id.replace('evening', 'morning') : EVENING_ONLY.includes(id) ? id.replace('morning', 'evening') : id)))];
 
 function eveningWording(sections: DhikrSection[]): DhikrSection[] {
   return sections.map(s => s.key !== 'evening' ? s : {
@@ -50,7 +52,16 @@ function eveningWording(sections: DhikrSection[]): DhikrSection[] {
   });
 }
 
-export const ADHKAR: DhikrSection[] = longLast(eveningWording(mergeTahleel(raw as DhikrSection[])));
+/** The morning section keeps the book's text as it is, without the evening wording in brackets. */
+function morningWording(sections: DhikrSection[]): DhikrSection[] {
+  return sections.map(s => s.key !== 'morning' ? s : {
+    ...s,
+    items: s.items.filter(i => !EVENING_ONLY.includes(i.id))
+      .map(i => ({ ...i, text: i.text.replace(/\s*\[\s*وإذا أمسى قال[^\]]*\]/g, '') })),
+  });
+}
+
+export const ADHKAR: DhikrSection[] = longLast(morningWording(eveningWording(mergeTahleel(raw as DhikrSection[]))));
 export const section = (key: string) => ADHKAR.find(s => s.key === key)!;
 
 export const ADHKAR_SOURCE = {
